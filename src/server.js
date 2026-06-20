@@ -156,6 +156,20 @@ function serveCourse(res, id) {
   sendText(res, 200, fs.readFileSync(bundle.outputFile, 'utf8'), 'text/html; charset=utf-8');
 }
 
+function serveCoursePage(res, id, pageName) {
+  const bundle = loadCourseBundle(id);
+  if (!bundle) return sendText(res, 404, 'Course not found.');
+
+  const safePageName = path.basename(pageName);
+  const courseDir = bundle.outputDir || path.dirname(bundle.outputFile || '');
+  const filePath = path.join(courseDir, safePageName);
+  if (!safePageName.endsWith('.html') || !fs.existsSync(filePath)) {
+    return sendText(res, 404, 'Course page not found.');
+  }
+
+  sendText(res, 200, fs.readFileSync(filePath, 'utf8'), 'text/html; charset=utf-8');
+}
+
 async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/courses') {
     return sendJson(res, 200, { courses: loadCourseIndex() });
@@ -218,7 +232,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname.startsWith('/courses/')) {
-      const id = decodeURIComponent(pathname.slice('/courses/'.length));
+      const rest = pathname.slice('/courses/'.length);
+      const parts = rest.split('/').filter(Boolean);
+      const id = decodeURIComponent(parts[0] || '');
+      if (parts.length > 1) {
+        return serveCoursePage(res, id, decodeURIComponent(parts[1]));
+      }
       return serveCourse(res, id);
     }
 

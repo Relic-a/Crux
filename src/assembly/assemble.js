@@ -1,5 +1,5 @@
 /**
- * HTML assembly — builds the final single-file HTML output.
+ * HTML assembly — builds course HTML output.
  *
  * Takes a plan object and chapter results array, builds TOC,
  * wraps chapters, fills the template, and returns the complete HTML string.
@@ -29,7 +29,16 @@ function esc(str) {
  * Build the TOC (Table of Contents) HTML from the plan.
  * Nested <details> per chapter with difficulty badge and subchapter links.
  */
-function buildTOC(plan, generatedChallenges = []) {
+function chapterPageName(chapterId) {
+  return `${chapterId}.html`;
+}
+
+function resolvePageHref(id, pageLinks) {
+  if (!pageLinks || !pageLinks.has(id)) return `#${id}`;
+  return pageLinks.get(id);
+}
+
+function buildTOC(plan, generatedChallenges = [], pageLinks = null) {
   const chapters = plan.chapters;
   if (!chapters || chapters.length === 0) return '';
   const challengesByChapter = groupChallengesByChapter(generatedChallenges);
@@ -41,12 +50,14 @@ function buildTOC(plan, generatedChallenges = []) {
     html += `  <summary>${esc(chapter.title)} <span class="diff-badge">d${chapter.difficulty}</span></summary>\n`;
 
     // Chapter link
-    html += `  <a href="#${chapter.id}">${esc(chapter.title)} (overview)</a>\n`;
+    html += `  <a href="${esc(resolvePageHref(chapter.id, pageLinks))}">${esc(chapter.title)} (overview)</a>\n`;
 
     // Subchapter links
     if (chapter.subchapters) {
       for (const sub of chapter.subchapters) {
-        html += `  <a href="#${sub.id}">${esc(sub.title)}</a>\n`;
+        const chapterHref = resolvePageHref(chapter.id, pageLinks);
+        const href = chapterHref.startsWith('#') ? `#${sub.id}` : `${chapterHref}#${sub.id}`;
+        html += `  <a href="${esc(href)}">${esc(sub.title)}</a>\n`;
       }
     }
 
@@ -104,7 +115,7 @@ function injectSubchapterIds(html, subchapters) {
  *
  * @param {object} result - { id, title, index, total, html, prev, next, subchapters }
  */
-function wrapChapterSection(result) {
+function wrapChapterSection(result, pageLinks = null) {
   const { id, title, index, total, html, prev, next, subchapters } = result;
 
   // Inject subchapter IDs into <h2> headings so TOC links work
@@ -113,13 +124,13 @@ function wrapChapterSection(result) {
   let navHtml = '<nav class="chapter-nav">';
 
   if (prev) {
-    navHtml += `<a class="prev" href="#${prev.id}">← Previous: ${esc(prev.title)}</a>`;
+    navHtml += `<a class="prev" href="${esc(resolvePageHref(prev.id, pageLinks))}">← Previous: ${esc(prev.title)}</a>`;
   } else {
     navHtml += '<span class="prev disabled"></span>';
   }
 
   if (next) {
-    navHtml += `<a class="next" href="#${next.id}">Next: ${esc(next.title)} →</a>`;
+    navHtml += `<a class="next" href="${esc(resolvePageHref(next.id, pageLinks))}">Next: ${esc(next.title)} →</a>`;
   } else {
     navHtml += '<span class="next disabled">End of map</span>';
   }
@@ -198,7 +209,7 @@ function buildFailedChallenge(result) {
  * @param {object|null} next - Next chapter { id, title }
  * @param {string} errorMessage - Error reason (redacted)
  */
-function buildFailedChapter(chapter, index, total, prev, next, errorMessage) {
+function buildFailedChapter(chapter, index, total, prev, next, errorMessage, pageLinks = null) {
   const briefJson = JSON.stringify(chapter, null, 2);
   const escapedBrief = briefJson
     .replace(/&/g, '&amp;')
@@ -207,12 +218,12 @@ function buildFailedChapter(chapter, index, total, prev, next, errorMessage) {
 
   let navHtml = '<nav class="chapter-nav">';
   if (prev) {
-    navHtml += `<a class="prev" href="#${prev.id}">← Previous: ${esc(prev.title)}</a>`;
+    navHtml += `<a class="prev" href="${esc(resolvePageHref(prev.id, pageLinks))}">← Previous: ${esc(prev.title)}</a>`;
   } else {
     navHtml += '<span class="prev disabled"></span>';
   }
   if (next) {
-    navHtml += `<a class="next" href="#${next.id}">Next: ${esc(next.title)} →</a>`;
+    navHtml += `<a class="next" href="${esc(resolvePageHref(next.id, pageLinks))}">Next: ${esc(next.title)} →</a>`;
   } else {
     navHtml += '<span class="next disabled">End of map</span>';
   }
@@ -240,34 +251,72 @@ function buildFailedChapter(chapter, index, total, prev, next, errorMessage) {
  *   - { status: 'rejected', reason: Error, chapter: chapter object }
  * @returns {string} The complete HTML string
  */
-function buildHTML(plan, chapterResults, generatedChallenges = []) {
-  const toc = buildTOC(plan, generatedChallenges);
-  const challengesByChapter = groupChallengesByChapter(generatedChallenges);
+function renderTemplate(plan, toc, bodyHtml, courseManifest) {
+  const styles = fs.readFileSync(stylesPath, 'utf8');
+  const appJs = fs.readFileSync(appJsPath, 'utf8');
+  let tpl = fs.readFileSync(templatePath, 'utf8');
 
-  // Build a lookup for chapter subchapters by id
+  return tpl
+    .replace(/\{\{title\}\}/g, esc(plan.title))
+    .replace(/\{\{description\}\}/g, esc(plan.description))
+    .replace('{{targetAudience}}', esc(plan.targetAudience))
+    .replace('{{prerequisites}}', esc((plan.prerequisites || []).join(', ')))
+    .replace('{{estimatedHours}}', String(plan.estimatedHours))
+    .replace('__TOC__', toc)
+    .replace('__CHAPTERS_HTML__', bodyHtml)
+    .replace('__COURSE_MANIFEST__', () => courseManifest.replace(/</g, '\\u003c'))
+    .replace('__STYLES__', () => styles)
+    .replace('__APP_JS__', () => appJs);
+}
+
+function normalizeChapterResults(plan, chapterResults) {
   const chapterMap = new Map();
   for (const ch of plan.chapters) {
     chapterMap.set(ch.id, ch);
   }
 
-  // Sort chapter results by index for correct ordering
-  const sorted = [...chapterResults].sort((a, b) => {
+  return [...chapterResults].sort((a, b) => {
     const idxA = a.status === 'fulfilled' ? a.value.index : a.chapterIndex;
     const idxB = b.status === 'fulfilled' ? b.value.index : b.chapterIndex;
     return idxA - idxB;
+  }).map(result => {
+    if (result.status === 'fulfilled') {
+      const chapter = chapterMap.get(result.value.id);
+      return {
+        status: 'fulfilled',
+        value: {
+          ...result.value,
+          subchapters: chapter ? chapter.subchapters : [],
+        },
+      };
+    }
+    return result;
   });
+}
+
+function buildCourseManifest(plan, generatedChallenges = []) {
+  return JSON.stringify({
+    title: plan.title,
+    challenges: generatedChallenges
+      .filter(result => result.status === 'fulfilled')
+      .map(result => ({
+        id: result.value.id,
+        title: result.value.title,
+        afterChapterId: result.brief.afterChapterId,
+      })),
+  });
+}
+
+function buildHTML(plan, chapterResults, generatedChallenges = []) {
+  const toc = buildTOC(plan, generatedChallenges);
+  const challengesByChapter = groupChallengesByChapter(generatedChallenges);
+  const sorted = normalizeChapterResults(plan, chapterResults);
 
   // Build chapters HTML
   let chaptersHtml = '';
   for (const result of sorted) {
     if (result.status === 'fulfilled') {
-      // Enrich with subchapters for heading ID injection
-      const chapter = chapterMap.get(result.value.id);
-      const enriched = {
-        ...result.value,
-        subchapters: chapter ? chapter.subchapters : [],
-      };
-      chaptersHtml += wrapChapterSection(enriched) + '\n';
+      chaptersHtml += wrapChapterSection(result.value) + '\n';
       const chapterChallenges = challengesByChapter.get(result.value.id) || [];
       for (const challengeResult of chapterChallenges) {
         chaptersHtml += buildChallengeSection(challengeResult, plan.title) + '\n';
@@ -299,37 +348,61 @@ function buildHTML(plan, chapterResults, generatedChallenges = []) {
     chaptersHtml += buildFailedChallenge(challengeResult) + '\n';
   }
 
-  const courseManifest = JSON.stringify({
-    title: plan.title,
-    challenges: generatedChallenges
-      .filter(result => result.status === 'fulfilled')
-      .map(result => ({
-        id: result.value.id,
-        title: result.value.title,
-        afterChapterId: result.brief.afterChapterId,
-      })),
-  });
-
-  // Read static assets
-  const styles = fs.readFileSync(stylesPath, 'utf8');
-  const appJs = fs.readFileSync(appJsPath, 'utf8');
-  let tpl = fs.readFileSync(templatePath, 'utf8');
-
-  // Replace placeholders. {{title}} appears more than once in the template
-  // (<title> tag and the sidebar meta summary), so replace every occurrence.
-  tpl = tpl
-    .replace(/\{\{title\}\}/g, esc(plan.title))
-    .replace(/\{\{description\}\}/g, esc(plan.description))
-    .replace('{{targetAudience}}', esc(plan.targetAudience))
-    .replace('{{prerequisites}}', esc((plan.prerequisites || []).join(', ')))
-    .replace('{{estimatedHours}}', String(plan.estimatedHours))
-    .replace('__TOC__', toc)
-    .replace('__CHAPTERS_HTML__', chaptersHtml)
-    .replace('__COURSE_MANIFEST__', courseManifest.replace(/</g, '\\u003c'))
-    .replace('__STYLES__', styles)
-    .replace('__APP_JS__', appJs);
-
-  return tpl;
+  return renderTemplate(plan, toc, chaptersHtml, buildCourseManifest(plan, generatedChallenges));
 }
 
-module.exports = { buildHTML, esc };
+function buildChapterPages(plan, chapterResults, generatedChallenges = [], options = {}) {
+  const baseHref = options.baseHref || '';
+  const indexHref = options.indexHref || null;
+  const sorted = normalizeChapterResults(plan, chapterResults);
+  const pageLinks = new Map();
+  for (const chapter of plan.chapters) {
+    pageLinks.set(chapter.id, `${baseHref}${chapterPageName(chapter.id)}`);
+  }
+
+  const toc = buildTOC(plan, generatedChallenges, pageLinks);
+  const challengesByChapter = groupChallengesByChapter(generatedChallenges);
+  const courseManifest = buildCourseManifest(plan, generatedChallenges);
+  const pages = [];
+
+  for (const result of sorted) {
+    let filename;
+    let bodyHtml;
+    let sourceId;
+
+    if (result.status === 'fulfilled') {
+      filename = chapterPageName(result.value.id);
+      sourceId = result.value.id;
+      bodyHtml = wrapChapterSection(result.value, pageLinks);
+
+      const chapterChallenges = challengesByChapter.get(result.value.id) || [];
+      for (const challengeResult of chapterChallenges) {
+        bodyHtml += '\n' + buildChallengeSection(challengeResult, plan.title);
+      }
+    } else {
+      const ch = result.chapter;
+      const idx = result.chapterIndex;
+      const total = plan.chapters.length;
+      const prev = idx > 0 ? { id: plan.chapters[idx - 1].id, title: plan.chapters[idx - 1].title } : null;
+      const next = idx < total - 1 ? { id: plan.chapters[idx + 1].id, title: plan.chapters[idx + 1].title } : null;
+      const errMsg = result.reason ? (result.reason.message || 'Unknown error') : 'Unknown error';
+      filename = chapterPageName(ch.id);
+      sourceId = ch.id;
+      bodyHtml = buildFailedChapter(ch, idx, total, prev, next, errMsg, pageLinks);
+    }
+
+    pages.push({
+      filename,
+      chapterId: sourceId,
+      html: renderTemplate(plan, toc, bodyHtml, courseManifest),
+    });
+  }
+
+  const firstPage = pages.length > 0 ? pages[0].filename : 'ch01.html';
+  const firstHref = indexHref || firstPage;
+  const indexHtml = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${esc(firstHref)}"><title>${esc(plan.title)}</title></head><body><p><a href="${esc(firstHref)}">Open course</a></p></body></html>`;
+
+  return { indexHtml, pages, firstPage };
+}
+
+module.exports = { buildHTML, buildChapterPages, esc };

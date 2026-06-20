@@ -23,7 +23,7 @@ const { plan } = require('./agents/planner');
 const { writeChapter } = require('./agents/writer');
 const { generateChallenge } = require('./agents/challenge');
 const { renderMarkdown } = require('./assembly/renderMarkdown');
-const { buildHTML } = require('./assembly/assemble');
+const { buildChapterPages } = require('./assembly/assemble');
 const logger = require('./utils/logger');
 
 const DEFAULT_CONCURRENCY = parseInt(process.env.CRUX_CONCURRENCY || '25', 10);
@@ -181,20 +181,36 @@ async function run(topic, learnerContext, options = {}) {
   }
 
   // ====== Stage 3: Assembly ======
-  logger.info('Assembling HTML...');
-  const html = buildHTML(planObj, results, challenges);
+  logger.info('Assembling chapter pages...');
 
   // Write output
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const outputFile = path.join(outputDir, `${slug}-${timestamp}.html`);
-  const stableFile = path.join(outputDir, `${slug}.html`);
+  const courseId = `${slug}-${timestamp}`;
+  const courseDir = path.join(outputDir, courseId);
+  const stableDir = path.join(outputDir, slug);
+  fs.mkdirSync(courseDir, { recursive: true });
+  fs.mkdirSync(stableDir, { recursive: true });
 
-  fs.writeFileSync(outputFile, html, 'utf8');
-  // Write the stable symlink as a copy (cross-platform safe)
-  fs.writeFileSync(stableFile, html, 'utf8');
+  const pages = buildChapterPages(planObj, results, challenges, {
+    indexHref: `/courses/${encodeURIComponent(courseId)}/ch01.html`,
+  });
+  const stablePages = buildChapterPages(planObj, results, challenges, {
+    indexHref: `/courses/${encodeURIComponent(courseId)}/ch01.html`,
+  });
+  const outputFile = path.join(courseDir, 'index.html');
+  const stableFile = path.join(stableDir, 'index.html');
+
+  fs.writeFileSync(outputFile, pages.indexHtml, 'utf8');
+  for (const page of pages.pages) {
+    fs.writeFileSync(path.join(courseDir, page.filename), page.html, 'utf8');
+  }
+  fs.writeFileSync(stableFile, stablePages.indexHtml, 'utf8');
+  for (const page of stablePages.pages) {
+    fs.writeFileSync(path.join(stableDir, page.filename), page.html, 'utf8');
+  }
 
   const courseRecord = {
-    id: `${slug}-${timestamp}`,
+    id: courseId,
     topic,
     title: planObj.title,
     description: planObj.description,
@@ -202,6 +218,10 @@ async function run(topic, learnerContext, options = {}) {
     includeChallenges,
     outputFile,
     stableFile,
+    outputDir: courseDir,
+    stableDir,
+    firstPage: pages.firstPage,
+    pageFiles: pages.pages.map(page => page.filename),
     slug,
     chapters: planObj.chapters.length,
     challenges: challenges.filter(r => r.status === 'fulfilled').length,
@@ -240,7 +260,7 @@ async function run(topic, learnerContext, options = {}) {
 
   return {
     plan: planObj,
-    html,
+    html: pages.indexHtml,
     outputFile,
     courseRecord,
     challenges,

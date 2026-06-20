@@ -23,25 +23,29 @@
   function initWhenReady() {
     checkReady();
     if (katexReady && mermaidReady) {
-      init();
+      renderEnhancements();
       return;
     }
     waitAttempt++;
     if (waitAttempt >= maxWaitAttempts) {
       // Timeout — try anyway, some CDN may have loaded late
-      init();
+      renderEnhancements();
       return;
     }
     setTimeout(initWhenReady, 200);
   }
 
   function init() {
-    renderMath();
-    renderDiagrams();
     setupChapterPaging();
     setupSidebarToggle();
     setupKeyboardNav();
     setupChallengeReviewForms();
+    initWhenReady();
+  }
+
+  function renderEnhancements() {
+    renderMath();
+    renderDiagrams();
   }
 
   // ====== KaTeX rendering ======
