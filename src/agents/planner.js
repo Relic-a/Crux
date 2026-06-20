@@ -1,7 +1,7 @@
 /**
  * Planner agent — generates a learning plan from a topic.
  *
- * Calls minimax/minimax-m3 via OpenRouter with json_schema structured output
+ * Calls deepseek/deepseek-v4-pro via OpenRouter with json_schema structured output
  * and response-healing plugin for reliable JSON parsing.
  */
 
@@ -196,6 +196,12 @@ function safeJSONParse(raw) {
 async function plan(topic, learnerContext, options = {}) {
   const includeChallenges = Boolean(options.includeChallenges);
   const webSearch = Boolean(options.webSearch);
+  const model = options.model || 'deepseek/deepseek-v4-pro';
+  const maxTokens = options.maxTokens || 32000;
+  const timeoutMs = options.timeoutMs;
+  const retries = Number.isInteger(options.retries) ? options.retries : 2;
+  const webMaxResults = options.webMaxResults || 5;
+  const provider = options.provider;
   const template = getPromptTemplate();
   const { system, user } = splitPrompt(template);
   const systemContent = system.replace('{{challengeInstructions}}', buildChallengeInstructions(includeChallenges));
@@ -225,16 +231,19 @@ async function plan(topic, learnerContext, options = {}) {
   const result = await withRetry(async () => {
     const plugins = [{ id: 'response-healing' }];
     if (webSearch) {
-      plugins.push({ id: 'web', max_results: 5 });
+      plugins.push({ id: 'web', max_results: webMaxResults });
     }
 
+    const signal = timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined;
     const raw = await chat({
-      model: 'minimax/minimax-m3',
+      model,
       messages,
       temperature: 0.6,
       responseFormat,
       plugins,
-      maxTokens: 32000,
+      maxTokens,
+      provider,
+      signal,
     });
 
     // Parse JSON — healing should have fixed most issues
@@ -262,7 +271,7 @@ async function plan(topic, learnerContext, options = {}) {
 
     return obj;
   }, {
-    retries: 2,
+    retries,
     backoffBaseMs: 2000,
     onRetry: (err, attempt) => {
       logger.warn(`Planner attempt ${attempt} failed: ${err.message}`);

@@ -15,7 +15,7 @@ User topic (string)
         │
         ▼
 ┌──────────────────┐
-│  Planner Agent   │  model: minimax/minimax-m3 (OpenRouter)
+│  Planner Agent   │  model: deepseek/deepseek-v4-pro (OpenRouter)
 │  (one call)      │  → emits a JSON "learning plan"
 └──────────────────┘
         │  plan.json (chapters + subchapters + content briefs)
@@ -102,7 +102,7 @@ The orchestrator inlines `assets/styles.css` and `assets/app.js` into the output
 
 ### 3.1 Call parameters
 
-- `model`: `minimax/minimax-m3` (use the OpenRouter model slug `minimax/minimax-m3` exactly as it appears in OpenRouter's model list at runtime. If unavailable, fall back is out of scope; surface the error.)
+- `model`: `deepseek/deepseek-v4-pro` (use the OpenRouter model slug `deepseek/deepseek-v4-pro` exactly as it appears in OpenRouter's model list at runtime. If unavailable, fall back is out of scope; surface the error.)
 - `temperature`: 0.6 (enough variety in chapter framing, low enough for stable JSON structure)
 - `response_format`: `{ "type": "json_object" }` (forces valid JSON output; required for reliable parsing)
 - `messages`: one `system` message (the pedagogical mandate + schema) and one `user` message (the topic + learner context). See prompt below.
@@ -488,7 +488,7 @@ async function plan(topic, learnerContext) {
   ];
   return withRetry(async () => {
     const raw = await chat({
-      model: 'minimax/minimax-m3',
+      model: 'deepseek/deepseek-v4-pro',
       messages, temperature: 0.6,
       responseFormat: { type: 'json_object' },
       maxTokens: 6000,
@@ -679,7 +679,7 @@ Fonts loaded via Google Fonts `<link>` inlined into the template head:
 1. `node src/orchestrator.js --topic "<topic>" [--learner-context "..."]`
 2. Load `.env` → `process.env.OPENROUTER_API_KEY` (validated present; else exit 1 with message, no key printed).
 3. Slugify topic → `output/<slug>`.
-4. Planner call (`minimax/minimax-m3`, JSON mode) → validate schema + progression (retry on fail).
+4. Planner call (`deepseek/deepseek-v4-pro`, JSON mode) → validate schema + progression (retry on fail).
 5. Spawn N writer tasks, `p-limit(5)` concurrency, each `deepseek/deepseek-v4-pro` with its chapter brief; `Promise.allSettled`.
 6. For each settled result: success → `renderMarkdown(md)`; failure (after retries) → placeholder section preserving nav.
 7. Build TOC, wrap chapter sections, fill template, inline CSS + JS. Write `output/<slug>-<ts>.html` + stable `output/<slug>.html` symlink/copy.
@@ -743,9 +743,9 @@ This is not "add exercises at the end"; it is a coordinated, schema-bound mandat
 
 ## 12. Open Items / Notes for the Implementer
 
-- **Model slug verification:** confirm `minimax/minimax-m3` and `deepseek/deepseek-v4-pro` are the exact current OpenRouter slugs at runtime by a one-line `GET /api/v1/models` check on first run; if a slug differs, surface the error and stop (do not silently substitute).
+- **Model slug verification:** confirm `deepseek/deepseek-v4-pro` is the exact current OpenRouter slug at runtime by a one-line `GET /api/v1/models` check on first run; if the slug differs, surface the error and stop (do not silently substitute).
 - **Mermaid CDN major version:** pin a specific minor (e.g. `mermaid@10.9.1`) in the template rather than `@10` to avoid a breaking change rendering old diagrams differently.
 - **`marked-katex-extension` exact name** may be `marked-katex-extension` (npm) — verify the published package name; alternatives include `marked-gfm-kojax` or a custom `marked.use` extension. The intent (robust `$`/`$$` handling) is what matters; pick the maintained package that delivers it.
-- **`response_format: json_object` support** is model-dependent on OpenRouter. If `minimax-m3` does not honor it, fall back to prompt-only JSON discipline (the prompt already forbids prose) plus `JSON.parse` with retry. Surface this as a known limitation rather than expanding scope.
+- **`response_format: json_object` support** is model-dependent on OpenRouter. If the planner model does not honor it, fall back to prompt-only JSON discipline (the prompt already forbids prose) plus `JSON.parse` with retry. Surface this as a known limitation rather than expanding scope.
 
 This spec is complete and implementation-ready. All prompts, schemas, code structure, libraries, colors, and the orchestration sequence are specified above.

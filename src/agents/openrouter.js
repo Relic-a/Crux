@@ -6,7 +6,7 @@
  * NEVER logs the Authorization header or the key.
  */
 
-async function chat({ model, messages, temperature, responseFormat, maxTokens, plugins, tools, transforms, signal }) {
+async function chat({ model, messages, temperature, responseFormat, maxTokens, plugins, tools, transforms, provider, signal }) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error('OPENROUTER_API_KEY environment variable is not set');
@@ -36,6 +36,10 @@ async function chat({ model, messages, temperature, responseFormat, maxTokens, p
 
   if (transforms) {
     body.transforms = transforms;
+  }
+
+  if (provider) {
+    body.provider = provider;
   }
 
   const headers = {
