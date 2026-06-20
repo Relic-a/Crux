@@ -114,7 +114,9 @@ function guardRequiredTriggers(md, chapter) {
  * @param {number} total - Total number of chapters
  * @returns {Promise<string>} Markdown string
  */
-async function writeChapter(chapter, index, total) {
+async function writeChapter(chapter, index, total, options = {}) {
+  const webSearch = Boolean(options.webSearch);
+
   const template = getPromptTemplate();
   const { system, user } = splitPrompt(template);
 
@@ -127,12 +129,18 @@ async function writeChapter(chapter, index, total) {
   ];
 
   const result = await withRetry(async () => {
-    const md = await chat({
+    const chatOptions = {
       model: 'deepseek/deepseek-v4-pro',
       messages,
       temperature: 0.5,
       maxTokens: 12000,
-    });
+    };
+
+    if (webSearch) {
+      chatOptions.tools = [{ type: 'openrouter:web_search', parameters: { max_results: 5 } }];
+    }
+
+    const md = await chat(chatOptions);
 
     // Run guards
     guardTruncation(md, chapter);

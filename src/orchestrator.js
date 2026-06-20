@@ -33,7 +33,7 @@ const DEFAULT_CONCURRENCY = parseInt(process.env.CRUX_CONCURRENCY || '8', 10);
  */
 function parseArgs() {
   const args = process.argv.slice(2);
-  const opts = { topic: null, learnerContext: null, includeChallenges: false };
+  const opts = { topic: null, learnerContext: null, includeChallenges: false, webSearch: false };
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--topic' && i + 1 < args.length) {
@@ -42,7 +42,14 @@ function parseArgs() {
       opts.learnerContext = args[++i];
     } else if (args[i] === '--include-challenges') {
       opts.includeChallenges = true;
+    } else if (args[i] === '--web-search') {
+      opts.webSearch = true;
     }
+  }
+
+  // Also check environment variable
+  if (process.env.CRUX_WEB_SEARCH === 'true') {
+    opts.webSearch = true;
   }
 
   return opts;
@@ -57,6 +64,7 @@ function parseArgs() {
  */
 async function run(topic, learnerContext, options = {}) {
   const includeChallenges = Boolean(options.includeChallenges);
+  const webSearch = Boolean(options.webSearch);
   // Validate API key
   if (!process.env.OPENROUTER_API_KEY) {
     throw new Error('OPENROUTER_API_KEY is not set. Create a .env file with: OPENROUTER_API_KEY=sk-or-v1-...');
@@ -82,7 +90,7 @@ async function run(topic, learnerContext, options = {}) {
   logger.info('Calling planner agent...');
   let planObj;
   try {
-    planObj = await plan(topic, learnerContext, { includeChallenges });
+    planObj = await plan(topic, learnerContext, { includeChallenges, webSearch });
     logger.success(`Plan generated: "${planObj.title}" — ${planObj.chapters.length} chapters, ${planObj.estimatedHours}h estimated`);
     if (includeChallenges) {
       logger.success(`Challenge briefs planned: ${(planObj.challenges || []).length}`);
@@ -99,7 +107,7 @@ async function run(topic, learnerContext, options = {}) {
 
   const writeTasks = planObj.chapters.map((chapter, index) => {
     return limit(async () => {
-      const md = await writeChapter(chapter, index, planObj.chapters.length);
+      const md = await writeChapter(chapter, index, planObj.chapters.length, { webSearch });
       const html = renderMarkdown(md);
       const prev = index > 0
         ? { id: planObj.chapters[index - 1].id, title: planObj.chapters[index - 1].title }
@@ -260,11 +268,11 @@ function updateCourseIndex(outputDir, courseRecord) {
 if (require.main === module) {
   const opts = parseArgs();
   if (!opts.topic) {
-    logger.error('Usage: node src/orchestrator.js --topic "Your Topic" [--learner-context "..."] [--include-challenges]');
+    logger.error('Usage: node src/orchestrator.js --topic "Your Topic" [--learner-context "..."] [--include-challenges] [--web-search]');
     process.exit(1);
   }
 
-  run(opts.topic, opts.learnerContext, { includeChallenges: opts.includeChallenges }).then((result) => {
+  run(opts.topic, opts.learnerContext, { includeChallenges: opts.includeChallenges, webSearch: opts.webSearch }).then((result) => {
     process.exit(result.failures > 0 ? 1 : 0);
   }).catch((err) => {
     logger.error('Fatal error:', err.message);

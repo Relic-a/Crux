@@ -195,6 +195,7 @@ function safeJSONParse(raw) {
  */
 async function plan(topic, learnerContext, options = {}) {
   const includeChallenges = Boolean(options.includeChallenges);
+  const webSearch = Boolean(options.webSearch);
   const template = getPromptTemplate();
   const { system, user } = splitPrompt(template);
   const systemContent = system.replace('{{challengeInstructions}}', buildChallengeInstructions(includeChallenges));
@@ -222,12 +223,17 @@ async function plan(topic, learnerContext, options = {}) {
   ];
 
   const result = await withRetry(async () => {
+    const plugins = [{ id: 'response-healing' }];
+    if (webSearch) {
+      plugins.push({ id: 'web', max_results: 5 });
+    }
+
     const raw = await chat({
       model: 'minimax/minimax-m3',
       messages,
       temperature: 0.6,
       responseFormat,
-      plugins: [{ id: 'response-healing' }],
+      plugins,
       maxTokens: 32000,
     });
 
