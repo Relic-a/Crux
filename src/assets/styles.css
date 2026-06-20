@@ -64,9 +64,36 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* ====== Chapter Paging ====== */
+/* When chapter-paging is active, show only the current chapter */
+body.chapter-paging .chapter,
+body.chapter-paging .challenge {
+  display: none;
+}
+
+body.chapter-paging .chapter.is-active,
+body.chapter-paging .challenge.is-active {
+  display: block;
+  animation: crux-fade-in 0.35s ease-out both;
+}
+
+/* Remove inter-chapter separators in paging mode */
+body.chapter-paging .chapter,
+body.chapter-paging .challenge {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* Ensure active chapter has breathing room */
+body.chapter-paging .chapter.is-active {
+  padding-bottom: 32px;
+}
+
+/* Initial state before JS runs: show all chapters (graceful degradation) */
 .chapter,
 .challenge {
-  animation: crux-fade-in 0.4s ease-out both;
+  display: block;
 }
 
 /* ====== Sidebar ====== */

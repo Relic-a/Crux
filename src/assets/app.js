@@ -92,6 +92,10 @@
 
     document.body.classList.add('chapter-paging');
 
+    // Silence smooth scrolling so chapter switches are instant
+    var originalScrollBehavior = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = 'auto';
+
     function findChapterForHash(hash) {
       var id = hash ? hash.slice(1) : '';
       if (!id) return chapters[0];
@@ -115,11 +119,13 @@
         }
       });
 
+      // Fallback: highlight chapter overview link if no subchapter matches
       var chapterLink = document.querySelector('.toc a[href="#' + activeChapter.id + '"]');
       if (chapterLink && !document.querySelector('.toc a[aria-current="true"]')) {
         chapterLink.setAttribute('aria-current', 'true');
       }
 
+      // Open the parent <details> for the active link
       var currentLink = document.querySelector('.toc a[aria-current="true"]');
       if (currentLink) {
         var details = currentLink.closest('details');
@@ -128,7 +134,14 @@
     }
 
     function showFromHash() {
-      var hash = window.location.hash || '#' + chapters[0].id;
+      var hash = window.location.hash;
+
+      // On first load with no hash, silently set to first chapter
+      if (!hash) {
+        hash = '#' + chapters[0].id;
+        history.replaceState(null, '', hash);
+      }
+
       var activeChapter = findChapterForHash(hash);
 
       chapters.forEach(function (chapter) {
@@ -139,9 +152,10 @@
 
       updateToc(activeChapter, hash);
 
+      // Scroll to subchapter anchor or page top
       var target = document.getElementById(hash.slice(1));
       if (target && target !== activeChapter) {
-        target.scrollIntoView();
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
       } else {
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       }
