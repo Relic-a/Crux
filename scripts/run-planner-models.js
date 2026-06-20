@@ -46,7 +46,7 @@ async function runModel(model) {
       webSearch: true,
       includeChallenges: false,
       webMaxResults: 5,
-      maxTokens: 12000,
+      maxTokens: 32000,
       retries: 0,
       provider: { sort: 'throughput' },
     });
