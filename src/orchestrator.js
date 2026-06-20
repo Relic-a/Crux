@@ -21,6 +21,7 @@ const { slugify } = require('./utils/slugify');
 const { createSemaphore } = require('./utils/concurrency');
 const { plan } = require('./agents/planner');
 const { writeChapter } = require('./agents/writer');
+const { generateChallenge } = require('./agents/challenge');
 const { renderMarkdown } = require('./assembly/renderMarkdown');
 const { buildHTML } = require('./assembly/assemble');
 const logger = require('./utils/logger');
@@ -32,13 +33,15 @@ const DEFAULT_CONCURRENCY = parseInt(process.env.CRUX_CONCURRENCY || '8', 10);
  */
 function parseArgs() {
   const args = process.argv.slice(2);
-  const opts = { topic: null, learnerContext: null };
+  const opts = { topic: null, learnerContext: null, includeChallenges: false };
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--topic' && i + 1 < args.length) {
       opts.topic = args[++i];
     } else if (args[i] === '--learner-context' && i + 1 < args.length) {
       opts.learnerContext = args[++i];
+    } else if (args[i] === '--include-challenges') {
+      opts.includeChallenges = true;
     }
   }
 
@@ -52,7 +55,8 @@ function parseArgs() {
  * @param {string} [learnerContext] - Optional learner context
  * @returns {Promise<{ plan: object, html: string, outputFile: string, failures: number }>}
  */
-async function run(topic, learnerContext) {
+async function run(topic, learnerContext, options = {}) {
+  const includeChallenges = Boolean(options.includeChallenges);
   // Validate API key
   if (!process.env.OPENROUTER_API_KEY) {
     throw new Error('OPENROUTER_API_KEY is not set. Create a .env file with: OPENROUTER_API_KEY=sk-or-v1-...');
@@ -78,8 +82,11 @@ async function run(topic, learnerContext) {
   logger.info('Calling planner agent...');
   let planObj;
   try {
-    planObj = await plan(topic, learnerContext);
+    planObj = await plan(topic, learnerContext, { includeChallenges });
     logger.success(`Plan generated: "${planObj.title}" — ${planObj.chapters.length} chapters, ${planObj.estimatedHours}h estimated`);
+    if (includeChallenges) {
+      logger.success(`Challenge briefs planned: ${(planObj.challenges || []).length}`);
+    }
   } catch (err) {
     logger.error('Planner failed after all retries:', err.message);
     throw new Error(`Planner failed: ${err.message}`);
@@ -140,9 +147,34 @@ async function run(topic, learnerContext) {
     }
   }
 
+  // ====== Stage 2: Challenge Generation ======
+  let challenges = [];
+  if (includeChallenges && planObj.challenges && planObj.challenges.length > 0) {
+    logger.info(`Generating ${planObj.challenges.length} challenge set(s) with MiniMax-M3...`);
+    const challengeTasks = planObj.challenges.map(challengeBrief => {
+      return limit(async () => generateChallenge(planObj, challengeBrief));
+    });
+    const challengeSettled = await Promise.allSettled(challengeTasks);
+    challenges = challengeSettled.map((result, index) => {
+      const brief = planObj.challenges[index];
+      if (result.status === 'fulfilled') {
+        return { status: 'fulfilled', value: result.value, brief };
+      }
+      return { status: 'rejected', reason: result.reason, brief };
+    });
+
+    const challengeSuccessCount = challenges.filter(r => r.status === 'fulfilled').length;
+    logger.info(`Challenges completed: ${challengeSuccessCount}/${planObj.challenges.length} generated successfully.`);
+    for (const r of challenges) {
+      if (r.status === 'rejected') {
+        logger.warn(`  - ${r.brief.id} "${r.brief.title}": ${r.reason ? r.reason.message : 'Unknown error'}`);
+      }
+    }
+  }
+
   // ====== Stage 3: Assembly ======
   logger.info('Assembling HTML...');
-  const html = buildHTML(planObj, results);
+  const html = buildHTML(planObj, results, challenges);
 
   // Write output
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -152,6 +184,30 @@ async function run(topic, learnerContext) {
   fs.writeFileSync(outputFile, html, 'utf8');
   // Write the stable symlink as a copy (cross-platform safe)
   fs.writeFileSync(stableFile, html, 'utf8');
+
+  const courseRecord = {
+    id: `${slug}-${timestamp}`,
+    topic,
+    title: planObj.title,
+    description: planObj.description,
+    createdAt: new Date().toISOString(),
+    includeChallenges,
+    outputFile,
+    stableFile,
+    slug,
+    chapters: planObj.chapters.length,
+    challenges: challenges.filter(r => r.status === 'fulfilled').length,
+  };
+  fs.writeFileSync(
+    path.join(outputDir, `${courseRecord.id}.course.json`),
+    JSON.stringify({
+      ...courseRecord,
+      plan: planObj,
+      generatedChallenges: challenges,
+    }, null, 2),
+    'utf8'
+  );
+  updateCourseIndex(outputDir, courseRecord);
 
   logger.success(`Output written to: ${outputFile}`);
   logger.success(`Stable link: ${stableFile}`);
@@ -169,25 +225,46 @@ async function run(topic, learnerContext) {
   if (failureCount > 0) {
     logger.warn(`  Failures:   ${failureCount} chapter(s) — see details above`);
   }
+  if (includeChallenges) {
+    logger.info(`  Challenges: ${courseRecord.challenges}/${(planObj.challenges || []).length} generated`);
+  }
   logger.info('═══════════════════');
 
   return {
     plan: planObj,
     html,
     outputFile,
+    courseRecord,
+    challenges,
     failures: failureCount,
   };
+}
+
+function updateCourseIndex(outputDir, courseRecord) {
+  const indexPath = path.join(outputDir, 'course-index.json');
+  let records = [];
+  if (fs.existsSync(indexPath)) {
+    try {
+      records = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
+      if (!Array.isArray(records)) records = [];
+    } catch (err) {
+      records = [];
+    }
+  }
+  records = records.filter(record => record.id !== courseRecord.id);
+  records.unshift(courseRecord);
+  fs.writeFileSync(indexPath, JSON.stringify(records.slice(0, 100), null, 2), 'utf8');
 }
 
 // If run directly
 if (require.main === module) {
   const opts = parseArgs();
   if (!opts.topic) {
-    logger.error('Usage: node src/orchestrator.js --topic "Your Topic" [--learner-context "..."]');
+    logger.error('Usage: node src/orchestrator.js --topic "Your Topic" [--learner-context "..."] [--include-challenges]');
     process.exit(1);
   }
 
-  run(opts.topic, opts.learnerContext).then((result) => {
+  run(opts.topic, opts.learnerContext, { includeChallenges: opts.includeChallenges }).then((result) => {
     process.exit(result.failures > 0 ? 1 : 0);
   }).catch((err) => {
     logger.error('Fatal error:', err.message);

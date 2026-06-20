@@ -41,6 +41,7 @@
     setupChapterPaging();
     setupSidebarToggle();
     setupKeyboardNav();
+    setupChallengeReviewForms();
   }
 
   // ====== KaTeX rendering ======
@@ -86,7 +87,7 @@
 
   // ====== Chapter paging ======
   function setupChapterPaging() {
-    var chapters = Array.from(document.querySelectorAll('.chapter'));
+    var chapters = Array.from(document.querySelectorAll('.chapter, .challenge'));
     if (chapters.length === 0) return;
 
     document.body.classList.add('chapter-paging');
@@ -98,8 +99,8 @@
       var target = document.getElementById(id);
       if (!target) return chapters[0];
 
-      if (target.classList.contains('chapter')) return target;
-      return target.closest('.chapter') || chapters[0];
+      if (target.classList.contains('chapter') || target.classList.contains('challenge')) return target;
+      return target.closest('.chapter, .challenge') || chapters[0];
     }
 
     function updateToc(activeChapter, hash) {
@@ -196,6 +197,50 @@
           next.click();
         }
       }
+    });
+  }
+
+  function setupChallengeReviewForms() {
+    var forms = Array.from(document.querySelectorAll('.challenge-review-form'));
+    if (forms.length === 0) return;
+
+    forms.forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var challengeId = form.getAttribute('data-challenge-id');
+        var output = form.querySelector('.challenge-review-output');
+        var button = form.querySelector('button[type="submit"]');
+        var formData = new FormData(form);
+        formData.append('challengeId', challengeId);
+
+        if (output) {
+          output.textContent = 'Reviewing your work...';
+          output.classList.remove('is-error');
+        }
+        if (button) button.disabled = true;
+
+        fetch('/api/review', {
+          method: 'POST',
+          body: formData,
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.text().then(function (text) {
+              throw new Error(text || 'Review failed.');
+            });
+          }
+          return res.json();
+        }).then(function (data) {
+          if (output) output.textContent = data.feedback || 'No feedback returned.';
+        }).catch(function (err) {
+          if (output) {
+            output.textContent = 'Review failed: ' + err.message;
+            output.classList.add('is-error');
+          }
+        }).finally(function () {
+          if (button) button.disabled = false;
+        });
+      });
     });
   }
 

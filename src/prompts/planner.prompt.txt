@@ -17,6 +17,8 @@ CONTENT BRIEF QUALITY: Each subchapter `brief` is the single most important fiel
 
 TOPIC-AGNOSTIC: You do not know the domain in advance. Adapt notation, example style, and exercise type to whatever the topic is (math, programming, history, science, a craft, etc.). Never assume a specific field's conventions; infer them from the topic.
 
+{{challengeInstructions}}
+
 OUTPUT CONTRACT:
 - Return ONLY a single valid JSON object. No prose, no markdown fences, no commentary before or after.
 - The JSON must parse cleanly with `JSON.parse`.
@@ -56,10 +58,11 @@ SCHEMA:
         }
       ]
     }
-  ]
+  ],
+  "challenges": "optional array — include ONLY when challenge planning is requested; omit this key otherwise"
 }
 
-SCALE: Produce between 5 and 9 chapters. Each chapter 3–6 subchapters. Calibrate total length to a realistic, completable learning map (roughly 6–25 hours total). Do not pad; do not truncate.
+SCALE: Produce between 6 and 18 chapters. Broad course topics may exceed 12 chapters when pedagogically justified. Each chapter 3–6 subchapters. Calibrate total length to a realistic course-sized path (roughly 8–60 hours total). Do not pad; do not truncate.
 
 USER
 TOPIC: {{topic}}

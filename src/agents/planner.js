@@ -130,7 +130,38 @@ function validateProgression(plan) {
     }
   }
 
+  if (plan.challenges && plan.challenges.length > 0) {
+    const chapterIds = new Set(chapters.map(ch => ch.id));
+    const seenChallengeIds = new Set();
+
+    for (const challenge of plan.challenges) {
+      if (!chapterIds.has(challenge.afterChapterId)) {
+        errors.push(
+          `Challenge "${challenge.id}" points after unknown chapter "${challenge.afterChapterId}".`
+        );
+      }
+      if (seenChallengeIds.has(challenge.id)) {
+        errors.push(`Duplicate challenge id "${challenge.id}".`);
+      }
+      seenChallengeIds.add(challenge.id);
+    }
+  }
+
   return errors;
+}
+
+function buildChallengeInstructions(includeChallenges) {
+  if (!includeChallenges) return '';
+
+  return [
+    'CHALLENGE PLANNING:',
+    '- Add a top-level `challenges` array. These are coursework checkpoints inserted between chapters.',
+    '- Place 2-6 challenges after strategically important chapters using `afterChapterId`; do not place one after every chapter unless the course is long and practice-heavy.',
+    '- Model the structure after serious university homework: setup/context, multi-part problems, hints, expected deliverables, and room for proofs, code, analysis, or short essays depending on the topic.',
+    '- Do NOT include answers or solution keys. The learner will submit work for model review later.',
+    '- Challenge briefs should target learning, not grading: they should diagnose misconceptions, force transfer, and sit near the learner\'s current edge.',
+    '- Each challenge item must have: `id` like "challenge-01", `afterChapterId`, `title`, `summary`, `difficulty`, `estimatedMinutes`, `learningObjectives`, `questionBriefs`, and `submissionGuidance`.',
+  ].join('\n');
 }
 
 /**
@@ -162,9 +193,11 @@ function safeJSONParse(raw) {
  * Uses OpenRouter's json_schema structured output + response-healing plugin
  * to get reliably valid JSON on the first attempt.
  */
-async function plan(topic, learnerContext) {
+async function plan(topic, learnerContext, options = {}) {
+  const includeChallenges = Boolean(options.includeChallenges);
   const template = getPromptTemplate();
   const { system, user } = splitPrompt(template);
+  const systemContent = system.replace('{{challengeInstructions}}', buildChallengeInstructions(includeChallenges));
 
   let baseUser = user.replace('{{topic}}', topic);
   if (learnerContext) {
@@ -184,7 +217,7 @@ async function plan(topic, learnerContext) {
   };
 
   let messages = [
-    { role: 'system', content: system },
+    { role: 'system', content: systemContent },
     { role: 'user', content: baseUser },
   ];
 
@@ -241,7 +274,7 @@ async function plan(topic, learnerContext) {
       ].join('\n');
 
       messages = [
-        { role: 'system', content: system },
+        { role: 'system', content: systemContent },
         { role: 'user', content: baseUser + correctionNote },
       ];
     },

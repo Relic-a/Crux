@@ -5,6 +5,7 @@
   "main": "src/orchestrator.js",
   "scripts": {
     "start": "node src/orchestrator.js",
+    "dev": "node src/server.js",
     "validate-plan": "node scripts/validate-plan.js"
   },
   "dependencies": {

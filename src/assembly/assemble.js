@@ -29,9 +29,10 @@ function esc(str) {
  * Build the TOC (Table of Contents) HTML from the plan.
  * Nested <details> per chapter with difficulty badge and subchapter links.
  */
-function buildTOC(plan) {
+function buildTOC(plan, generatedChallenges = []) {
   const chapters = plan.chapters;
   if (!chapters || chapters.length === 0) return '';
+  const challengesByChapter = groupChallengesByChapter(generatedChallenges);
 
   let html = '';
 
@@ -49,10 +50,26 @@ function buildTOC(plan) {
       }
     }
 
+    const chapterChallenges = challengesByChapter.get(chapter.id) || [];
+    for (const challenge of chapterChallenges) {
+      html += `  <a href="#${challenge.value.id}" class="toc-challenge">Challenge: ${esc(challenge.value.title)}</a>\n`;
+    }
+
     html += `</details>\n`;
   }
 
   return html;
+}
+
+function groupChallengesByChapter(generatedChallenges = []) {
+  const grouped = new Map();
+  for (const result of generatedChallenges) {
+    if (result.status !== 'fulfilled' || !result.brief) continue;
+    const key = result.brief.afterChapterId;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(result);
+  }
+  return grouped;
 }
 
 /**
@@ -116,6 +133,61 @@ function wrapChapterSection(result) {
 </section>`;
 }
 
+function buildChallengeSection(result, courseTitle) {
+  const challenge = result.value;
+  const brief = result.brief;
+  const questionHtml = challenge.questions.map((question, index) => `
+    <section class="challenge-question">
+      <h3>Problem ${index + 1}: ${esc(question.title)}</h3>
+      <p>${esc(question.prompt)}</p>
+      <details>
+        <summary>Hint</summary>
+        <p>${esc(question.hint)}</p>
+      </details>
+      <p class="expected-deliverable"><b>Expected deliverable:</b> ${esc(question.expectedDeliverable)}</p>
+    </section>`).join('\n');
+
+  const checklistHtml = (challenge.submissionChecklist || [])
+    .map(item => `<li>${esc(item)}</li>`)
+    .join('');
+
+  return `
+<section class="challenge" id="${esc(challenge.id)}" data-challenge-id="${esc(challenge.id)}" data-course-title="${esc(courseTitle)}">
+  <div class="challenge-kicker">Coursework after ${esc(brief.afterChapterId)} · d${esc(String(brief.difficulty))} · ${esc(String(challenge.estimatedMinutes))} min</div>
+  <h1>${esc(challenge.title)}</h1>
+  <p class="challenge-intro">${esc(challenge.intro)}</p>
+  ${questionHtml}
+  <div class="submission-checklist">
+    <h3>Before you submit</h3>
+    <ul>${checklistHtml}</ul>
+  </div>
+  <form class="challenge-review-form" data-challenge-id="${esc(challenge.id)}">
+    <label for="${esc(challenge.id)}-answer">Your work</label>
+    <textarea id="${esc(challenge.id)}-answer" name="answer" rows="8" placeholder="Paste your reasoning, proof, notes, or code here. You can also attach files."></textarea>
+    <label class="file-input">
+      <span>Attach files</span>
+      <input type="file" name="files" multiple />
+    </label>
+    <button type="submit">Review my work</button>
+    <output class="challenge-review-output" aria-live="polite"></output>
+  </form>
+</section>`;
+}
+
+function buildFailedChallenge(result) {
+  const brief = result.brief;
+  const errMsg = result.reason ? (result.reason.message || 'Unknown error') : 'Unknown error';
+  return `
+<section class="challenge challenge--failed" id="${esc(brief.id)}">
+  <div class="challenge-kicker">Coursework after ${esc(brief.afterChapterId)}</div>
+  <h1>${esc(brief.title)}</h1>
+  <div class="callout callout--error">
+    <p>This challenge could not be generated after retries.</p>
+    <p>Error: ${esc(errMsg)}</p>
+  </div>
+</section>`;
+}
+
 /**
  * Build a failed chapter placeholder section.
  *
@@ -168,8 +240,9 @@ function buildFailedChapter(chapter, index, total, prev, next, errorMessage) {
  *   - { status: 'rejected', reason: Error, chapter: chapter object }
  * @returns {string} The complete HTML string
  */
-function buildHTML(plan, chapterResults) {
-  const toc = buildTOC(plan);
+function buildHTML(plan, chapterResults, generatedChallenges = []) {
+  const toc = buildTOC(plan, generatedChallenges);
+  const challengesByChapter = groupChallengesByChapter(generatedChallenges);
 
   // Build a lookup for chapter subchapters by id
   const chapterMap = new Map();
@@ -195,6 +268,10 @@ function buildHTML(plan, chapterResults) {
         subchapters: chapter ? chapter.subchapters : [],
       };
       chaptersHtml += wrapChapterSection(enriched) + '\n';
+      const chapterChallenges = challengesByChapter.get(result.value.id) || [];
+      for (const challengeResult of chapterChallenges) {
+        chaptersHtml += buildChallengeSection(challengeResult, plan.title) + '\n';
+      }
     } else {
       // Failed result: extract chapter info from the result
       const ch = result.chapter;
@@ -204,8 +281,34 @@ function buildHTML(plan, chapterResults) {
       const next = idx < total - 1 ? { id: plan.chapters[idx + 1].id, title: plan.chapters[idx + 1].title } : null;
       const errMsg = result.reason ? (result.reason.message || 'Unknown error') : 'Unknown error';
       chaptersHtml += buildFailedChapter(ch, idx, total, prev, next, errMsg) + '\n';
+      const chapterChallenges = challengesByChapter.get(ch.id) || [];
+      for (const challengeResult of chapterChallenges) {
+        chaptersHtml += challengeResult.status === 'fulfilled'
+          ? buildChallengeSection(challengeResult, plan.title) + '\n'
+          : buildFailedChallenge(challengeResult) + '\n';
+      }
     }
   }
+
+  const orphanedFailedChallenges = generatedChallenges.filter(result => (
+    result.status === 'rejected' &&
+    result.brief &&
+    !challengesByChapter.has(result.brief.afterChapterId)
+  ));
+  for (const challengeResult of orphanedFailedChallenges) {
+    chaptersHtml += buildFailedChallenge(challengeResult) + '\n';
+  }
+
+  const courseManifest = JSON.stringify({
+    title: plan.title,
+    challenges: generatedChallenges
+      .filter(result => result.status === 'fulfilled')
+      .map(result => ({
+        id: result.value.id,
+        title: result.value.title,
+        afterChapterId: result.brief.afterChapterId,
+      })),
+  });
 
   // Read static assets
   const styles = fs.readFileSync(stylesPath, 'utf8');
@@ -222,6 +325,7 @@ function buildHTML(plan, chapterResults) {
     .replace('{{estimatedHours}}', String(plan.estimatedHours))
     .replace('__TOC__', toc)
     .replace('__CHAPTERS_HTML__', chaptersHtml)
+    .replace('__COURSE_MANIFEST__', courseManifest.replace(/</g, '\\u003c'))
     .replace('__STYLES__', styles)
     .replace('__APP_JS__', appJs);
 
