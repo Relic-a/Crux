@@ -594,9 +594,9 @@ Output written to `output/<slug>-<timestamp>.html` and a stable symlink `output/
 
 ### 6.6 Concurrency & rate limits
 
-- Default concurrency: 5 writers. Rationale: large maps (9 chapters × up to ~8k tokens output) stay well under typical OpenRouter per-minute quotas while completing in roughly one writer's latency (parallel), not N×. Tunable via `CRUX_CONCURRENCY` env.
+- Default concurrency: 25 writers. Rationale: writer calls are IO-bound and routed across OpenRouter providers; broad maps should complete near one writer latency instead of N×. Tunable via `CRUX_CONCURRENCY` env.
 - On a `429 Too Many Requests` from any writer, `withRetry` backs off and the semaphore (`p-limit`) naturally stalls the rest; no global abort. This is simpler and more robust than a token-bucket.
-- Total in-flight OpenRouter requests at peak: 1 (planner, already done) + 5 (writers). Safe.
+- Total in-flight OpenRouter requests at peak: 1 (planner, already done) + up to 25 writers by default.
 
 ---
 
@@ -680,7 +680,7 @@ Fonts loaded via Google Fonts `<link>` inlined into the template head:
 2. Load `.env` → `process.env.OPENROUTER_API_KEY` (validated present; else exit 1 with message, no key printed).
 3. Slugify topic → `output/<slug>`.
 4. Planner call (`deepseek/deepseek-v4-pro`, JSON mode) → validate schema + progression (retry on fail).
-5. Spawn N writer tasks, `p-limit(5)` concurrency, each `deepseek/deepseek-v4-pro` with its chapter brief; `Promise.allSettled`.
+5. Spawn N writer tasks, `p-limit(CRUX_CONCURRENCY || 25)` concurrency, each `deepseek/deepseek-v4-pro` with its chapter brief; `Promise.allSettled`.
 6. For each settled result: success → `renderMarkdown(md)`; failure (after retries) → placeholder section preserving nav.
 7. Build TOC, wrap chapter sections, fill template, inline CSS + JS. Write `output/<slug>-<ts>.html` + stable `output/<slug>.html` symlink/copy.
 8. Print run summary: chapters generated/failed, total tokens (approx, from response usage if returned), output path. Redact key everywhere. Exit 0 if all chapters OK, non-zero if any placeholder used.

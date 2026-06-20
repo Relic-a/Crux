@@ -5,7 +5,7 @@
  *   1. Load .env → process.env.OPENROUTER_API_KEY
  *   2. Slugify topic → output/<slug>
  *   3. Planner call → validated Plan JSON
- *   4. Spawn parallel writers (p-limit(5)) → one per chapter
+ *   4. Spawn parallel writers (CRUX_CONCURRENCY, default 25) → one per chapter
  *   5. Assemble HTML → write output/<slug>.html
  *   6. Print run summary
  *
@@ -26,7 +26,7 @@ const { renderMarkdown } = require('./assembly/renderMarkdown');
 const { buildHTML } = require('./assembly/assemble');
 const logger = require('./utils/logger');
 
-const DEFAULT_CONCURRENCY = parseInt(process.env.CRUX_CONCURRENCY || '8', 10);
+const DEFAULT_CONCURRENCY = parseInt(process.env.CRUX_CONCURRENCY || '25', 10);
 
 /**
  * Parse command line arguments.
