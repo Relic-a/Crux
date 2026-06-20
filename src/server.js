@@ -225,6 +225,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Crux server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`Crux server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { server };

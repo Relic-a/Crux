@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Crux — Learning Map Generator</title>
+  <meta name="description" content="Crux turns a topic into an interactive HTML learning experience." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-0: #1a1413;
+      --bg-1: #211512;
+      --surface-1: #241a16;
+      --surface-2: #2e2117;
+      --sidebar-bg: #15100e;
+      --border: #3a2a22;
+      --border-soft: #2c2010;
+      --text: #f5ede3;
+      --text-muted: #a89484;
+      --text-dim: #8a7a6e;
+      --accent: #d65a3e;
+      --accent-strong: #e8624d;
+      --accent-deep: #b31b1b;
+      --accent-soft: rgba(214, 90, 62, 0.12);
+      --ok: #7fa650;
+      --warn: #d9a441;
+      --err: #c8442c;
+      --sidebar-w: 340px;
+      --content-max: 880px;
+      --radius: 6px;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      --font-body: 'Source Serif 4', 'Source Serif Pro', Georgia, 'Times New Roman', serif;
+      --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 18px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--text); }
+
+    * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* ====== Layout ====== */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      min-height: 100vh;
+    }
+
+    /* ====== Sidebar (history) ====== */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      z-index: 50;
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: 1.25em 1.5em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      color: var(--accent-deep);
+      font-size: 1.4em;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      font-size: 1.1em;
+      color: var(--text);
+    }
+
+    .brand-tag {
+      margin-left: auto;
+      font-size: 0.7em;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-section {
+      padding: 1em 1.5em 0.25em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-section h2 {
+      margin: 0;
+      font-size: 0.78em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .sidebar-refresh {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font: 600 0.72em var(--font-ui);
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .sidebar-refresh:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0.25em 0 1.5em;
+      flex: 1 1 auto;
+    }
+
+    .history-item {
+      padding: 0.75em 1.5em;
+      border-bottom: 1px solid var(--border-soft);
+      transition: background 0.15s;
+    }
+
+    .history-item:hover { background: var(--surface-1); }
+
+    .history-item a {
+      color: var(--text);
+      text-decoration: none;
+      display: block;
+    }
+
+    .history-item a:hover .history-title { color: var(--accent-strong); }
+
+    .history-title {
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.92em;
+      line-height: 1.35;
+      margin: 0 0 0.25em;
+      color: var(--text);
+      transition: color 0.15s;
+    }
+
+    .history-topic {
+      font-size: 0.78em;
+      color: var(--text-muted);
+      margin: 0 0 0.4em;
+    }
+
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5em 0.85em;
+      font-size: 0.72em;
+      color: var(--text-dim);
+    }
+
+    .history-meta b {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .history-date {
+      font-size: 0.72em;
+      color: var(--text-dim);
+      margin-top: 0.4em;
+    }
+
+    .history-empty {
+      padding: 1.25em 1.5em;
+      color: var(--text-dim);
+      font-size: 0.85em;
+      line-height: 1.5;
+    }
+
+    .history-error {
+      padding: 1.25em 1.5em;
+      color: #ffb4a4;
+      font-size: 0.85em;
+      line-height: 1.5;
+      background: rgba(200, 68, 44, 0.08);
+      border-top: 1px solid var(--border-soft);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    /* ====== Main content ====== */
+    .main {
+      max-width: var(--content-max);
+      width: 100%;
+      margin: 0 auto;
+      padding: 56px 56px 80px;
+      background: var(--bg-1);
+      min-height: 100vh;
+    }
+
+    .main h1 {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 32px;
+      color: var(--text);
+      margin: 0 0 0.5em;
+      padding-left: 20px;
+      position: relative;
+      line-height: 1.15;
+    }
+
+    .main h1::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.15em;
+      width: 4px;
+      height: 1.1em;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .lede {
+      color: var(--text-muted);
+      font-size: 1.05em;
+      margin: 0 0 2em;
+      padding-left: 20px;
+    }
+
+    /* ====== Generator form ====== */
+    .generator {
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-1);
+      box-shadow: var(--shadow);
+      font-family: var(--font-ui);
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 22px;
+    }
+
+    .field label {
+      font-size: 0.92em;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field .hint {
+      font-size: 0.8em;
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    .field input[type="text"],
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background: var(--bg-0);
+      color: var(--text);
+      font: 15px/1.5 var(--font-ui);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: var(--text-dim);
+    }
+
+    .toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-0);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .toggle:hover { border-color: var(--accent); }
+
+    .toggle input {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 40px;
+      height: 22px;
+      flex: 0 0 auto;
+      margin: 2px 0 0;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .toggle input::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .toggle input:checked {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .toggle input:checked::after {
+      transform: translateX(18px);
+      background: var(--accent-strong);
+    }
+
+    .toggle-label { display: grid; gap: 3px; }
+
+    .toggle-label strong {
+      font-size: 0.92em;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toggle-label span {
+      font-size: 0.8em;
+      color: var(--text-dim);
+    }
+
+    .submit-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 26px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px 22px;
+      background: var(--accent);
+      color: #160d0b;
+      font: 700 15px var(--font-ui);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .submit-hint {
+      font-size: 0.8em;
+      color: var(--text-dim);
+    }
+
+    /* ====== Progress / status ====== */
+    .status {
+      margin-top: 26px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-0);
+      font-family: var(--font-ui);
+      display: none;
+    }
+
+    .status.is-visible { display: block; }
+
+    .status.is-error {
+      border-color: var(--err);
+      background: rgba(200, 68, 44, 0.08);
+    }
+
+    .status.is-success {
+      border-color: var(--ok);
+      background: rgba(127, 166, 80, 0.08);
+    }
+
+    .status-title {
+      font-weight: 600;
+      font-size: 0.95em;
+      margin: 0 0 0.5em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status.is-error .status-title { color: #ffb4a4; }
+    .status.is-success .status-title { color: #c4e08a; }
+
+    .status-text {
+      font-size: 0.88em;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      animation: crux-spin 0.8s linear infinite;
+      flex: 0 0 auto;
+    }
+
+    @keyframes crux-spin { to { transform: rotate(360deg); } }
+
+    .progress-track {
+      margin-top: 14px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 12%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.6s ease;
+    }
+
+    .progress-bar.is-indeterminate {
+      width: 35%;
+      animation: crux-progress 1.6s ease-in-out infinite;
+    }
+
+    @keyframes crux-progress {
+      0%   { transform: translateX(-100%); }
+      50%  { transform: translateX(120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    .status .success-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 9px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--ok);
+      color: #c4e08a;
+      text-decoration: none;
+      font: 600 0.9em var(--font-ui);
+      transition: background 0.15s;
+    }
+
+    .status .success-link:hover {
+      background: rgba(127, 166, 80, 0.12);
+    }
+
+    /* ====== Sidebar toggle (mobile) ====== */
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--accent);
+      font-size: 1.3em;
+      cursor: pointer;
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+
+    .scrim.is-visible { display: block; }
+
+    /* ====== Responsive ====== */
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: var(--sidebar-w);
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar.open { transform: translateX(0); }
+
+      .main {
+        padding: 32px 20px 80px;
+        max-width: 100%;
+      }
+
+      .main h1 { font-size: 26px; }
+      .lede { padding-left: 16px; }
+      .main h1::before { left: 0; }
+
+      .generator { padding: 20px; }
+
+      .sidebar-toggle { display: flex; }
+    }
+
+    @media (max-width: 560px) {
+      body { font-size: 17px; }
+      .main { padding: 24px 16px 72px; }
+      .generator { padding: 18px; }
+      .submit-row { flex-direction: column; align-items: stretch; }
+      .btn-primary { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Course history">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-name">Crux</span>
+        <span class="brand-tag">Learning maps</span>
+      </div>
+
+      <div class="sidebar-section">
+        <h2>Previous courses</h2>
+        <button type="button" class="sidebar-refresh" id="refresh-history" aria-label="Refresh course history">Refresh</button>
+      </div>
+
+      <ul class="history-list" id="history-list" aria-live="polite"></ul>
+    </aside>
+
+    <main class="main">
+      <h1>Generate a learning map</h1>
+      <p class="lede">Enter a topic and Crux builds an interactive HTML course — chapters, diagrams, and optional challenges.</p>
+
+      <form class="generator" id="generator-form" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="topic">Topic</label>
+          <input type="text" id="topic" name="topic" required maxlength="200"
+            placeholder="e.g. Linear Algebra, Tokamak confinement, Bayesian inference" />
+          <span class="hint">Be specific — a focused topic produces a sharper map.</span>
+        </div>
+
+        <div class="field">
+          <label for="learnerContext">Learner context <span class="hint">(optional)</span></label>
+          <textarea id="learnerContext" name="learnerContext" maxlength="1000"
+            placeholder="Background, goals, or constraints — e.g. &quot;Comfortable with calculus; preparing for a grad-school qualifier.&quot;"></textarea>
+        </div>
+
+        <label class="toggle" for="includeChallenges">
+          <input type="checkbox" id="includeChallenges" name="includeChallenges" checked />
+          <span class="toggle-label">
+            <strong>Include challenges</strong>
+            <span>Generate practice prompts and an AI review form for each chapter.</span>
+          </span>
+        </label>
+
+        <div class="submit-row">
+          <button type="submit" class="btn-primary" id="generate-btn">Generate course</button>
+          <span class="submit-hint">Generation runs a multi-agent pipeline and can take a few minutes.</span>
+        </div>
+
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </form>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle course history">☰</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var form = document.getElementById('generator-form');
+      var topicInput = document.getElementById('topic');
+      var contextInput = document.getElementById('learnerContext');
+      var challengesInput = document.getElementById('includeChallenges');
+      var generateBtn = document.getElementById('generate-btn');
+      var statusEl = document.getElementById('status');
+      var historyList = document.getElementById('history-list');
+      var refreshBtn = document.getElementById('refresh-history');
+      var sidebarToggle = document.getElementById('sidebar-toggle');
+      var sidebar = document.getElementById('sidebar');
+      var scrim = document.getElementById('scrim');
+
+      var progressTimer = null;
+      var progressElapsed = 0;
+
+      // ====== History ======
+      function escapeHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        try {
+          return d.toLocaleString(undefined, {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function renderHistory(courses) {
+        historyList.innerHTML = '';
+        if (!Array.isArray(courses) || courses.length === 0) {
+          var empty = document.createElement('li');
+          empty.className = 'history-empty';
+          empty.textContent = 'No courses yet. Generate your first one →';
+          historyList.appendChild(empty);
+          return;
+        }
+
+        courses.forEach(function (course) {
+          if (!course || !course.id) return;
+          var li = document.createElement('li');
+          li.className = 'history-item';
+
+          var href = '/courses/' + encodeURIComponent(course.id);
+          var chapterCount = Number(course.chapters || 0);
+          var challengeCount = Number(course.challenges || 0);
+          var title = course.title || course.topic || 'Untitled course';
+
+          li.innerHTML =
+            '<a href="' + href + '">' +
+              '<p class="history-title">' + escapeHtml(title) + '</p>' +
+              (course.topic && course.topic !== title
+                ? '<p class="history-topic">' + escapeHtml(course.topic) + '</p>' : '') +
+              '<div class="history-meta">' +
+                '<span><b>' + chapterCount + '</b> chapters</span>' +
+                '<span><b>' + challengeCount + '</b> challenges</span>' +
+              '</div>' +
+              (course.createdAt ? '<div class="history-date">' + escapeHtml(formatDate(course.createdAt)) + '</div>' : '') +
+              '<div class="history-meta" style="margin-top:0.5em;"><span>Open →</span></div>' +
+            '</a>';
+
+          historyList.appendChild(li);
+        });
+      }
+
+      function renderHistoryError(message) {
+        historyList.innerHTML = '';
+        var err = document.createElement('li');
+        err.className = 'history-error';
+        err.textContent = message || 'Could not load course history.';
+        historyList.appendChild(err);
+      }
+
+      function loadHistory() {
+        return fetch('/api/courses', { headers: { 'Accept': 'application/json' } })
+          .then(function (res) {
+            if (!res.ok) throw new Error('History request failed (' + res.status + ').');
+            return res.json();
+          })
+          .then(function (data) {
+            renderHistory(data && data.courses ? data.courses : []);
+          })
+          .catch(function (err) {
+            renderHistoryError(err && err.message ? err.message : 'Could not load course history.');
+          });
+      }
+
+      refreshBtn.addEventListener('click', function () {
+        refreshBtn.disabled = true;
+        loadHistory().finally(function () { refreshBtn.disabled = false; });
+      });
+
+      // ====== Status / progress ======
+      function clearProgress() {
+        if (progressTimer) {
+          clearInterval(progressTimer);
+          progressTimer = null;
+        }
+        progressElapsed = 0;
+      }
+
+      function statusMessage(html, kind, opts) {
+        clearProgress();
+        opts = opts || {};
+        statusEl.className = 'status' + (kind ? ' is-' + kind : '') + ' is-visible';
+        var inner =
+          '<p class="status-title">' +
+            (opts.spinner ? '<span class="spinner" aria-hidden="true"></span>' : '') +
+            escapeHtml(opts.title || '') +
+          '</p>' +
+          '<p class="status-text">' + html + '</p>';
+
+        if (opts.progress) {
+          var barClass = opts.progressIndeterminate ? 'progress-bar is-indeterminate' : 'progress-bar';
+          inner += '<div class="progress-track"><div class="' + barClass + '" id="progress-bar"></div></div>';
+        }
+        statusEl.innerHTML = inner;
+
+        if (opts.progress) {
+          var bar = document.getElementById('progress-bar');
+          progressElapsed = 0;
+          progressTimer = setInterval(function () {
+            progressElapsed += 1;
+            if (bar && !opts.progressIndeterminate) {
+              // Ease toward ~90% while waiting on the server.
+              var pct = Math.min(90, 12 + progressElapsed * 2.2);
+              bar.style.width = pct + '%';
+            }
+            // Rotate the reassuring message every ~8s.
+            if (progressElapsed % 8 === 0 && opts.rotateText) {
+              var textEl = statusEl.querySelector('.status-text');
+              var idx = Math.floor(progressElapsed / 8) % opts.rotateText.length;
+              if (textEl) textEl.textContent = opts.rotateText[idx];
+            }
+          }, 1000);
+        }
+      }
+
+      function statusError(message) {
+        statusMessage(message, 'error', { title: 'Generation failed' });
+      }
+
+      function statusSuccess(course, url) {
+        clearProgress();
+        statusEl.className = 'status is-success is-visible';
+        var title = (course && course.title) ? course.title : (course && course.topic) || 'Your course';
+        var chapters = course ? Number(course.chapters || 0) : 0;
+        var challenges = course ? Number(course.challenges || 0) : 0;
+        statusEl.innerHTML =
+          '<p class="status-title">Course ready</p>' +
+          '<p class="status-text">' + escapeHtml(title) + ' — ' + chapters + ' chapters, ' + challenges + ' challenges generated.</p>' +
+          '<a class="success-link" href="' + encodeURI(url) + '">Open course →</a>';
+      }
+
+      // ====== Submit ======
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var topic = topicInput.value.trim();
+        if (!topic) {
+          topicInput.focus();
+          statusError('Please enter a topic to generate a course.');
+          return;
+        }
+
+        generateBtn.disabled = true;
+        var payload = {
+          topic: topic,
+          learnerContext: contextInput.value.trim(),
+          includeChallenges: !!challengesInput.checked
+        };
+
+        statusMessage(
+          'Planning the curriculum and drafting chapters with parallel writers. This can take a few minutes — keep this tab open.',
+          '',
+          {
+            title: 'Generating course…',
+            spinner: true,
+            progress: true,
+            progressIndeterminate: false,
+            rotateText: [
+              'Planning the curriculum and drafting chapters with parallel writers. This can take a few minutes — keep this tab open.',
+              'Writing chapter content and rendering diagrams. Still working…',
+              'Generating challenges and assembling the final HTML. Almost there.',
+              'Still generating — large or challenge-heavy courses take longer.'
+            ]
+          }
+        );
+
+        fetch('/api/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.json().catch(function () { return {}; }).then(function (body) {
+              throw new Error(body.error || ('Generation failed (' + res.status + ').'));
+            });
+          }
+          return res.json();
+        }).then(function (data) {
+          var course = data && data.course ? data.course : null;
+          var url = data && data.url ? data.url : (course ? '/courses/' + encodeURIComponent(course.id) : '#');
+          statusSuccess(course, url);
+          loadHistory(); // refresh side panel
+        }).catch(function (err) {
+          statusError(err && err.message ? err.message : 'Generation failed. Please try again.');
+        }).finally(function () {
+          generateBtn.disabled = false;
+        });
+      });
+
+      // ====== Mobile sidebar ======
+      function closeSidebar() {
+        sidebar.classList.remove('open');
+        scrim.classList.remove('is-visible');
+      }
+
+      sidebarToggle.addEventListener('click', function () {
+        var open = sidebar.classList.toggle('open');
+        scrim.classList.toggle('is-visible', open);
+      });
+
+      scrim.addEventListener('click', closeSidebar);
+
+      historyList.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('a') && window.innerWidth < 1025) {
+          closeSidebar();
+        }
+      });
+
+      // ====== Init ======
+      loadHistory();
+      topicInput.focus();
+    })();
+  </script>
+</body>
+</html>
