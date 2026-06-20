@@ -1,0 +1,208 @@
+/**
+ * Crux client-side JS — chapter paging, KaTeX, Mermaid, navigation.
+ */
+
+(function () {
+  'use strict';
+
+  // Wait for both KaTeX and Mermaid to be ready
+  let katexReady = false;
+  let mermaidReady = false;
+  let maxWaitAttempts = 30;
+  let waitAttempt = 0;
+
+  function checkReady() {
+    if (window.__katexReady || (window.renderMathInElement && window.katex)) {
+      katexReady = true;
+    }
+    if (window.__mermaidReady || (window.mermaid && window.mermaid.run)) {
+      mermaidReady = true;
+    }
+  }
+
+  function initWhenReady() {
+    checkReady();
+    if (katexReady && mermaidReady) {
+      init();
+      return;
+    }
+    waitAttempt++;
+    if (waitAttempt >= maxWaitAttempts) {
+      // Timeout — try anyway, some CDN may have loaded late
+      init();
+      return;
+    }
+    setTimeout(initWhenReady, 200);
+  }
+
+  function init() {
+    renderMath();
+    renderDiagrams();
+    setupChapterPaging();
+    setupSidebarToggle();
+    setupKeyboardNav();
+  }
+
+  // ====== KaTeX rendering ======
+  function renderMath() {
+    if (!window.renderMathInElement) return;
+    try {
+      renderMathInElement(document.getElementById('content'), {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$',  right: '$',  display: false },
+        ],
+        throwOnError: false,
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        ignoredClasses: ['mermaid', 'svg-frame'],
+      });
+    } catch (e) {
+      // Silently ignore rendering errors for robustness
+    }
+  }
+
+  // ====== Mermaid rendering ======
+  function renderDiagrams() {
+    if (!window.mermaid) return;
+    try {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        themeVariables: {
+          primaryColor: '#3a2a22',
+          primaryTextColor: '#f5ede3',
+          lineColor: '#d65a3e',
+          background: '#1a1413',
+        },
+      });
+      const elements = document.querySelectorAll('pre.mermaid');
+      if (elements.length > 0) {
+        mermaid.run({ nodes: Array.from(elements) });
+      }
+    } catch (e) {
+      // Silently ignore rendering errors
+    }
+  }
+
+  // ====== Chapter paging ======
+  function setupChapterPaging() {
+    var chapters = Array.from(document.querySelectorAll('.chapter'));
+    if (chapters.length === 0) return;
+
+    document.body.classList.add('chapter-paging');
+
+    function findChapterForHash(hash) {
+      var id = hash ? hash.slice(1) : '';
+      if (!id) return chapters[0];
+
+      var target = document.getElementById(id);
+      if (!target) return chapters[0];
+
+      if (target.classList.contains('chapter')) return target;
+      return target.closest('.chapter') || chapters[0];
+    }
+
+    function updateToc(activeChapter, hash) {
+      var activeId = hash ? hash.slice(1) : activeChapter.id;
+      var tocLinks = document.querySelectorAll('.toc a[href^="#"]');
+
+      tocLinks.forEach(function (link) {
+        if (link.getAttribute('href') === '#' + activeId) {
+          link.setAttribute('aria-current', 'true');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+
+      var chapterLink = document.querySelector('.toc a[href="#' + activeChapter.id + '"]');
+      if (chapterLink && !document.querySelector('.toc a[aria-current="true"]')) {
+        chapterLink.setAttribute('aria-current', 'true');
+      }
+
+      var currentLink = document.querySelector('.toc a[aria-current="true"]');
+      if (currentLink) {
+        var details = currentLink.closest('details');
+        if (details) details.open = true;
+      }
+    }
+
+    function showFromHash() {
+      var hash = window.location.hash || '#' + chapters[0].id;
+      var activeChapter = findChapterForHash(hash);
+
+      chapters.forEach(function (chapter) {
+        var isActive = chapter === activeChapter;
+        chapter.classList.toggle('is-active', isActive);
+        chapter.hidden = !isActive;
+      });
+
+      updateToc(activeChapter, hash);
+
+      var target = document.getElementById(hash.slice(1));
+      if (target && target !== activeChapter) {
+        target.scrollIntoView();
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+    }
+
+    window.addEventListener('hashchange', showFromHash);
+    showFromHash();
+  }
+
+  // ====== Sidebar toggle (mobile) ======
+  function setupSidebarToggle() {
+    var toggle = document.getElementById('sidebar-toggle');
+    var sidebar = document.getElementById('sidebar');
+    if (!toggle || !sidebar) return;
+
+    toggle.addEventListener('click', function () {
+      sidebar.classList.toggle('open');
+    });
+
+    // Close sidebar when a TOC link is clicked on mobile
+    var toc = document.getElementById('toc');
+    if (toc) {
+      toc.addEventListener('click', function (e) {
+        var target = e.target;
+        if (target.tagName === 'A' && target.getAttribute('href') && target.getAttribute('href').startsWith('#')) {
+          if (window.innerWidth < 1025) {
+            sidebar.classList.remove('open');
+          }
+        }
+      });
+    }
+  }
+
+  // ====== Keyboard navigation ======
+  function setupKeyboardNav() {
+    document.addEventListener('keydown', function (e) {
+      // Only handle if focus is on body or content area
+      var activeEl = document.activeElement;
+      if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        var prev = document.querySelector('.chapter.is-active .chapter-nav .prev');
+        if (prev && !prev.classList.contains('disabled')) {
+          prev.click();
+        }
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        var next = document.querySelector('.chapter.is-active .chapter-nav .next');
+        if (next && !next.classList.contains('disabled')) {
+          next.click();
+        }
+      }
+    });
+  }
+
+  // Start
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWhenReady);
+  } else {
+    initWhenReady();
+  }
+})();

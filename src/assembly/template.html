@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#1a1413" />
+  <meta name="description" content="{{description}}" />
+  <title>{{title}} — Crux Learning Map</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- INLINED STYLES -->
+  <style id="crux-styles">__STYLES__</style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark">✕</span><span class="brand-name">Crux</span>
+    </div>
+    <details class="meta" open>
+      <summary>{{title}}</summary>
+      <p class="desc">{{description}}</p>
+      <p class="meta-row"><b>Audience:</b> {{targetAudience}}</p>
+      <p class="meta-row"><b>Prerequisites:</b> {{prerequisites}}</p>
+      <p class="meta-row"><b>Est. time:</b> {{estimatedHours}} h</p>
+    </details>
+    <nav class="toc" id="toc">__TOC__</nav>
+  </aside>
+
+  <main class="content" id="content">
+    <article id="chapters-mount">__CHAPTERS_HTML__</article>
+  </main>
+
+  <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar" aria-expanded="false">☰</button>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <noscript>
+    <div class="noscript-banner">This Crux learning map requires JavaScript for math rendering, diagrams, and navigation. Content remains readable without it.</div>
+  </noscript>
+
+  <!-- KaTeX auto-render. The readiness flag is set on auto-render.min.js because
+       renderMathInElement (used by app.js) is defined by that file, not by katex.min.js. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" crossorigin onload="window.__katexReady=true"></script>
+  <!-- Mermaid (pinned to 10.9.1 per spec §12 to avoid breaking theme changes) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" crossorigin onload="window.__mermaidReady=true"></script>
+
+  <script id="crux-app">__APP_JS__</script>
+</body>
+</html>

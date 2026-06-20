@@ -1,0 +1,386 @@
+{
+  "title": "Linear Algebra Fundamentals",
+  "description": "A thorough introduction to linear algebra, from vectors and matrices through eigenvalues and diagonalization. By the end of this learning map, you will be able to solve systems of linear equations, reason about vector spaces and linear transformations, compute eigenvalues and eigenvectors, and apply these concepts to real-world problems such as principal component analysis, dynamical systems, and least-squares fitting.",
+  "targetAudience": "Undergraduate students in STEM who have completed single-variable calculus and have basic comfort with algebraic manipulation. No prior linear algebra exposure assumed.",
+  "prerequisites": [
+    "High school algebra (manipulating equations, polynomials, basic functions)",
+    "Single-variable calculus (derivatives, integrals, basic vector geometry in R^2 and R^3)",
+    "Familiarity with set notation and basic proof structure (optional but helpful)"
+  ],
+  "estimatedHours": 14,
+  "chapters": [
+    {
+      "id": "ch01",
+      "title": "Vectors, Geometry, and Linear Systems",
+      "summary": "This chapter establishes the geometric intuition of vectors in R^2 and R^3, introduces the algebraic machinery of linear combinations and span, and connects both to solving systems of linear equations via Gaussian elimination. It is placed first because all subsequent chapters depend on the dual geometric-algebraic view of linear algebra.",
+      "difficulty": 1,
+      "estimatedMinutes": 150,
+      "learningObjectives": [
+        "Represent points and directed segments as vectors in R^2 and R^3",
+        "Perform vector addition, scalar multiplication, and compute dot products",
+        "Express the span of a set of vectors and determine linear independence geometrically",
+        "Solve a system of linear equations using Gaussian elimination and interpret the solution set geometrically",
+        "Write a linear system in matrix form Ax = b"
+      ],
+      "prerequisiteChapters": [],
+      "teachingApproach": "Fully worked examples with step-by-step annotation throughout. Every operation is illustrated geometrically. At the end, one guided example where the learner fills in the steps.",
+      "interleavingNotes": "Geometric intuition and algebraic computation are interleaved in every subchapter so the learner builds both mental models simultaneously.",
+      "misconceptionsToAddress": [
+        "Confusing a vector (a direction and magnitude) with its coordinates (a representation in a particular basis)",
+        "Thinking linear independence means 'the vectors are perpendicular' rather than 'no vector is a linear combination of the others'",
+        "Assuming every system of linear equations has exactly one solution"
+      ],
+      "unlocksNext": "Fluency with row reduction and matrix-vector multiplication, which is the computational engine for matrix algebra in Chapter 2.",
+      "subchapters": [
+        {
+          "id": "ch01-s01",
+          "title": "Vectors: Geometric and Algebraic Views",
+          "brief": "Introduce vectors as directed line segments in the plane and in space. Show how the same vector can be represented as a column of coordinates relative to the standard basis. Cover vector addition (tip-to-tail and component-wise), scalar multiplication (stretching/compressing), and the zero vector. Use concrete examples: displacement vectors on a map, velocity vectors, and force vectors. Emphasize that a vector exists independently of any coordinate system. Required active recall: given two vectors in R^2, draw their sum and verify algebraically that the coordinates match the geometric picture.",
+          "difficulty": 1,
+          "estimatedMinutes": 30,
+          "keyConcepts": ["vector", "scalar", "vector addition", "scalar multiplication", "coordinate representation", "standard basis"],
+          "requiredActiveRecallTriggers": ["Given u=(3,1) and v=(1,4), draw the tip-to-tail addition and verify that the coordinates of u+v match."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch01-s02",
+          "title": "Dot Product, Length, and Orthogonality",
+          "brief": "Define the dot product geometrically (u·v = ||u|| ||v|| cos θ) and algebraically (sum of component-wise products). Derive the formula for vector length. Define orthogonality: u·v = 0. Show the Cauchy-Schwarz inequality geometrically and state it algebraically. Worked example: find the angle between two vectors and project one onto another. Required active recall: compute the dot product of two given vectors and determine whether they are orthogonal.",
+          "difficulty": 1,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["dot product", "norm", "orthogonality", "projection", "Cauchy-Schwarz inequality"],
+          "requiredActiveRecallTriggers": ["Compute the angle between a=(1,2,3) and b=(4,−2,0). Are they orthogonal?"],
+          "isGenerative": false
+        },
+        {
+          "id": "ch01-s03",
+          "title": "Linear Combinations, Span, and Independence",
+          "brief": "Introduce linear combinations: αv + βw. Define span as the set of all linear combinations of a given set of vectors. In R^2: the span of one nonzero vector is a line; the span of two independent vectors is the whole plane. Define linear independence: a set of vectors is linearly independent if the only solution to c₁v₁ + ... + cₖvₖ = 0 is c₁=...=cₖ=0. Use concrete examples in R^2 and R^3. Contrast with the common misconception that independence equals perpendicularity. Required active recall: determine whether three given vectors in R^2 are linearly independent and explain geometrically why.",
+          "difficulty": 1,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["linear combination", "span", "linear independence", "linear dependence", "basis"],
+          "requiredActiveRecallTriggers": ["Are the vectors (1,0), (0,1), and (2,3) in R^2 linearly independent? Explain geometrically why or why not."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch01-s04",
+          "title": "Solving Linear Systems with Gaussian Elimination",
+          "brief": "Connect the geometric idea of intersecting lines/planes to the algebraic problem of solving Ax = b. Introduce the augmented matrix. Teach Gaussian elimination step by step: (1) forward elimination to row-echelon form, (2) back-substitution to reduced row-echelon form. Cover the three possible outcomes: unique solution, infinite solutions (free variables), and no solution (inconsistent). Interpret each outcome geometrically. Work through two fully annotated 3×3 examples. Required active recall: solve a 3×3 system and classify the solution type.",
+          "difficulty": 1,
+          "estimatedMinutes": 45,
+          "keyConcepts": ["linear system", "augmented matrix", "Gaussian elimination", "row-echelon form", "reduced row-echelon form", "free variable", "inconsistent system"],
+          "requiredActiveRecallTriggers": ["Solve the system: x + 2y + z = 4, 2x + 5y − z = 3, 3x + 7y = 7. Classify the solution."],
+          "isGenerative": true
+        }
+      ]
+    },
+    {
+      "id": "ch02",
+      "title": "Matrix Algebra and Linear Transformations",
+      "summary": "This chapter moves from vector-level operations to matrix-level operations, showing that matrices represent linear transformations. Understanding matrices as transformations (not just arrays of numbers) is the conceptual bridge to eigenvalues, diagonalization, and applications in later chapters.",
+      "difficulty": 2,
+      "estimatedMinutes": 170,
+      "learningObjectives": [
+        "Perform matrix addition, scalar multiplication, and matrix-matrix multiplication",
+        "Interpret a matrix as a linear transformation from R^n to R^m",
+        "Compute and interpret the inverse of a matrix",
+        "Determine the rank and nullity of a matrix and connect to solvability of Ax = b",
+        "Work with special matrices: identity, diagonal, triangular, symmetric, orthogonal"
+      ],
+      "prerequisiteChapters": ["ch01"],
+      "teachingApproach": "Fully worked examples for matrix operations and computing inverses. Partial worked examples (gaps to fill) for interpreting transformations. One synthesis exercise at the chapter end.",
+      "interleavingNotes": "Computational matrix operations and transformation interpretation are interleaved so the learner always sees both the arithmetic and the geometric meaning.",
+      "misconceptionsToAddress": [
+        "Assuming matrix multiplication is commutative (AB ≠ BA in general)",
+        "Thinking a nonzero determinant means the matrix is invertible but not understanding that it means the transformation is bijective",
+        "Confusing the rank of a matrix with the number of rows or columns"
+      ],
+      "unlocksNext": "The concept of a matrix as a linear transformation, which is essential for understanding eigenvectors as 'directions that are only scaled by the transformation' in Chapter 3.",
+      "subchapters": [
+        {
+          "id": "ch02-s01",
+          "title": "Matrix Operations",
+          "brief": "Define a matrix as a rectangular array. Cover matrix addition (dimensions must match), scalar multiplication, and matrix-matrix multiplication (the row-column dot product rule). Emphasize the dimension compatibility condition for multiplication: (m×n) × (n×p) = (m×p). Show that matrix multiplication is associative but not commutative with a clear counterexample. Introduce the identity matrix I_n. Required active recall: multiply two given matrices and verify the result has the expected dimensions.",
+          "difficulty": 2,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["matrix", "matrix multiplication", "identity matrix", "associativity", "non-commutativity", "transpose"],
+          "requiredActiveRecallTriggers": ["Multiply A = [[1,2],[3,4]] and B = [[0,1],[1,0]]. Does AB = BA? Why or why not?"],
+          "isGenerative": false
+        },
+        {
+          "id": "ch02-s02",
+          "title": "Matrices as Linear Transformations",
+          "brief": "Reframe everything: a matrix is a function that maps vectors to vectors. Show that every matrix transformation T(x) = Ax satisfies T(u+v)=T(u)+T(v) and T(cv)=cT(v). Visualize transformations in R^2: rotation, reflection, shear, scaling, projection. Show that the columns of A are precisely T(e₁), T(e₂), ..., so the matrix is completely determined by where it sends the standard basis vectors. Required active recall: given a description of a transformation (e.g., 'rotate by 90° counterclockwise'), write its matrix and apply it to a test vector.",
+          "difficulty": 2,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["linear transformation", "domain", "codomain", "image", "rotation matrix", "reflection matrix", "shear matrix"],
+          "requiredActiveRecallTriggers": ["Write the 2×2 matrix that reflects vectors across the line y = x. Apply it to the vector (3, 1). Sketch the result."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch02-s03",
+          "title": "Matrix Inverse",
+          "brief": "Define the inverse A⁻¹ of a square matrix: AA⁻¹ = A⁻¹A = I. Explain that a matrix is invertible iff its transformation is bijective (one-to-one and onto). Show how to compute the inverse using Gauss-Jordan elimination on [A | I]. Compute the 2×2 inverse formula and connect it to the determinant (preview). Discuss when an inverse does not exist (singular matrix, zero determinant, non-trivial nullspace). Required active recall: compute the inverse of a 3×3 matrix and verify by multiplying A⁻¹A.",
+          "difficulty": 2,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["inverse matrix", "invertible", "singular", "Gauss-Jordan elimination", "determinant (preview)"],
+          "requiredActiveRecallTriggers": ["Find the inverse of A = [[1,0,1],[0,2,0],[1,0,2]] and verify that A⁻¹A = I."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch02-s04",
+          "title": "Rank, Nullity, and the Fundamental Theorem",
+          "brief": "Define column space (range) and nullspace (kernel) of a matrix. Define rank = dim(col space), nullity = dim(nullspace). State and prove the Rank-Nullity Theorem: rank(A) + nullity(A) = n (number of columns). Connect rank to the number of pivot columns in RREF. Interpret rank as the dimension of the output space that is 'reachable' and nullity as the dimension of the input space that 'collapses to zero.' Relate to solvability: Ax = b has a solution iff b is in the column space. Required active recall: find the rank and nullity of a given 3×4 matrix.",
+          "difficulty": 2,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["column space", "nullspace", "rank", "nullity", "Rank-Nullity Theorem", "pivot column"],
+          "requiredActiveRecallTriggers": ["Find the rank and nullity of [[1,2,1,0],[0,0,1,3],[0,0,0,0]]. Describe its nullspace."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch02-s05",
+          "title": "Special Matrices and Properties",
+          "brief": "Survey important matrix families: diagonal (scaling along axes), triangular (forward/backward substitution), symmetric (A = A^T, real eigenvalues preview), orthogonal (A^T = A⁻¹, preserves lengths and angles), and projection matrices (P² = P). For each, state the defining property, a geometric interpretation, and one key consequence. Relate orthogonal matrices to rotations and reflections. Required active recall: classify five given matrices by type and justify each classification.",
+          "difficulty": 2,
+          "estimatedMinutes": 30,
+          "keyConcepts": ["diagonal matrix", "triangular matrix", "symmetric matrix", "orthogonal matrix", "projection matrix", "positive definite (preview)"],
+          "requiredActiveRecallTriggers": ["Which of these matrices are orthogonal? A=[[0,1],[1,0]], B=[[cosθ,-sinθ],[sinθ,cosθ]], C=[[1,1],[0,1]]. Justify each answer."],
+          "isGenerative": false
+        }
+      ]
+    },
+    {
+      "id": "ch03",
+      "title": "Determinants and Their Geometric Meaning",
+      "summary": "This chapter develops the determinant from its geometric interpretation as signed volume scaling factor, then builds the computational rules. Understanding the determinant as 'how much a transformation scales volumes' connects it directly to invertibility, eigenvalues, and the characteristic polynomial in later chapters.",
+      "difficulty": 2,
+      "estimatedMinutes": 130,
+      "learningObjectives": [
+        "Interpret the determinant geometrically as signed area (R^2) or volume (R^n) scaling",
+        "Compute determinants using cofactor expansion and row reduction",
+        "Apply determinant properties: multiplicative, transpose-invariant, and row-operation rules",
+        "Use the determinant to test invertibility and compute area/volume scaling factors"
+      ],
+      "prerequisiteChapters": ["ch01", "ch02"],
+      "teachingApproach": "Fully worked examples for computation. The geometric interpretation is built through visual examples, then the algebraic rules are shown to match the geometry. One guided exercise.",
+      "interleavingNotes": "n/a",
+      "misconceptionsToAddress": [
+        "Thinking det(A+B) = det(A) + det(B) — this is false in general; the determinant is multiplicative, not additive",
+        "Believing a zero determinant means the matrix is 'the zero matrix' rather than that its columns are linearly dependent"
+      ],
+      "unlocksNext": "Using det(A − λI) = 0 to find eigenvalues, which is the characteristic polynomial approach in Chapter 4.",
+      "subchapters": [
+        {
+          "id": "ch03-s01",
+          "title": "Determinant as Area and Volume",
+          "brief": "Motivate: for a 2×2 matrix, |det(A)| is the area of the parallelogram formed by its column vectors, and the sign indicates orientation. Extend to R^3: |det(A)| is the volume of the parallelepiped. Show that det(I) = 1 and det(cA) = c^n det(A). Explain why det(A) = 0 means the columns are linearly dependent (the parallelepiped collapses, volume = 0). Visual examples with sketches. Required active recall: given the columns of a 2×2 matrix as vectors drawn on paper, estimate whether det is positive, negative, or zero without computing.",
+          "difficulty": 1,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["determinant", "signed area", "signed volume", "parallelogram", "parallelepiped", "orientation"],
+          "requiredActiveRecallTriggers": ["Without computing, does the matrix [[2,3],[4,6]] have a positive, negative, or zero determinant? Explain geometrically."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch03-s02",
+          "title": "Computing Determinants",
+          "brief": "Cofactor expansion along any row or column. The checkerboard sign pattern. Show that expansion along a row with many zeros is efficient. Introduce the effect of row operations on the determinant: row swap flips sign, row scaling multiplies det by the same factor, adding a multiple of one row to another does not change det. Use row reduction to upper triangular form: det = product of diagonal entries (times sign flips). Required active recall: compute the determinant of a 4×4 matrix using a mix of row reduction and cofactor expansion.",
+          "difficulty": 2,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["cofactor expansion", "minor", "cofactor", "row operations and determinant", "triangular determinant"],
+          "requiredActiveRecallTriggers": ["Compute det([[1,2,0,1],[3,0,1,2],[2,1,3,0],[0,1,2,1]]) using a strategy that minimizes computation."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch03-s03",
+          "title": "Properties and Applications",
+          "brief": "Prove key properties: det(AB) = det(A)det(B), det(A^T) = det(A), det(A⁻¹) = 1/det(A) when A is invertible. Show that similar matrices have the same determinant. Connect back to linear transformations: if T is a linear transformation with matrix A, the area/volume of any region scales by |det(A)|. Worked example: find the area of a transformed unit square. Required active recall: prove det(AB) = det(A)det(B) for 2×2 matrices by direct computation.",
+          "difficulty": 2,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["multiplicativity of determinant", "transpose invariance", "determinant of inverse", "similarity invariance", "volume scaling factor"],
+          "requiredActiveRecallTriggers": ["If det(A) = 3 and det(B) = 4, what is det(A⁻¹ B² A)? Show your reasoning."],
+          "isGenerative": true
+        }
+      ]
+    },
+    {
+      "id": "ch04",
+      "title": "Eigenvalues, Eigenvectors, and Diagonalization",
+      "summary": "This is the centerpiece chapter. Eigenvalues and eigenvectors reveal the 'natural coordinate system' of a linear transformation, where the transformation acts by pure scaling along independent directions. This unlocks diagonalization, which powers applications ranging from dynamical systems to PCA.",
+      "difficulty": 3,
+      "estimatedMinutes": 160,
+      "learningObjectives": [
+        "Compute eigenvalues and eigenvectors of a matrix using the characteristic polynomial",
+        "Determine whether a matrix is diagonalizable and find the diagonalizing matrix P",
+        "Interpret eigenvalues geometrically as scaling factors along invariant directions",
+        "Apply diagonalization to compute powers of a matrix efficiently"
+      ],
+      "prerequisiteChapters": ["ch02", "ch03"],
+      "teachingApproach": "Early subchapters: fully worked computation of eigenvalues/vectors for 2×2 and 3×3 matrices. Later subchapters: partial examples where the learner completes the diagonalization. Final subchapter: independent synthesis problem.",
+      "interleavingNotes": "n/a",
+      "misconceptionsToAddress": [
+        "Thinking every matrix is diagonalizable — many are not (defective matrices with fewer eigenvectors than multiplicity)",
+        "Confusing algebraic multiplicity and geometric multiplicity",
+        "Believing eigenvalues must be real — complex eigenvalues correspond to rotations in the real plane"
+      ],
+      "unlocksNext": "Diagonalization enables computing matrix powers and exponentials, which are central to dynamical systems in Chapter 5 and PCA in Chapter 6.",
+      "subchapters": [
+        {
+          "id": "ch04-s01",
+          "title": "Eigenvalues and Eigenvectors: Definition and Computation",
+          "brief": "Define: Av = λv, v ≠ 0. The eigenvector is a direction preserved by the transformation, scaled by eigenvalue λ. Derive the characteristic equation det(A − λI) = 0. Compute eigenvalues by factoring the characteristic polynomial for 2×2 and 3×3 matrices. For each eigenvalue, solve (A − λI)v = 0 to find eigenvectors. Fully worked examples: one 2×2 with distinct real eigenvalues, one 2×2 with a repeated eigenvalue. Required active recall: find eigenvalues and eigenvectors of a given 2×2 matrix from scratch.",
+          "difficulty": 2,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["eigenvalue", "eigenvector", "characteristic polynomial", "eigenspace", "algebraic multiplicity"],
+          "requiredActiveRecallTriggers": ["Find all eigenvalues and eigenvectors of A = [[4,1],[2,3]]. Verify Av = λv for each pair."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch04-s02",
+          "title": "Geometric Meaning of Eigenvalues",
+          "brief": "Visualize eigenvectors as invariant directions. For a 2×2 matrix: real distinct eigenvalues → independent stretch/compression directions; complex conjugate eigenvalues → rotation + scaling (no real invariant directions); repeated eigenvalue → may or may not have full eigenbasis. Show how the sign of the determinant and trace constrain eigenvalues (det = ∏λᵢ, trace = ∑λᵢ). Use rotation, reflection, shear, and projection matrices as concrete examples. Required active recall: given the geometric description of a transformation, predict the eigenvalues without computing.",
+          "difficulty": 3,
+          "estimatedMinutes": 30,
+          "keyConcepts": ["invariant direction", "complex eigenvalue", "rotation-scaling", "trace-determinant relationship", "defective matrix"],
+          "requiredActiveRecallTriggers": ["A 2×2 matrix has trace 3 and determinant 2. What are its eigenvalues? If it reflects across a line, what eigenvalues do you expect?"],
+          "isGenerative": false
+        },
+        {
+          "id": "ch04-s03",
+          "title": "Diagonalization",
+          "brief": "If A has n linearly independent eigenvectors, form P with eigenvectors as columns and Λ diagonal with eigenvalues. Then A = PΛP⁻¹. State the condition for diagonalizability: geometric multiplicity = algebraic multiplicity for every eigenvalue. Show the power method: Aᵏ = PΛᵏP⁻¹ dramatically simplifies computation. Worked example: diagonalize a 3×3 matrix with distinct eigenvalues. Show a non-diagonalizable (defective) 2×2 example. Required active recall: diagonalize a given 3×3 matrix and use it to compute A¹⁰.",
+          "difficulty": 3,
+          "estimatedMinutes": 45,
+          "keyConcepts": ["diagonalization", "PΛP⁻¹ decomposition", "geometric multiplicity", "defective matrix", "matrix power via diagonalization"],
+          "requiredActiveRecallTriggers": ["Diagonalize A = [[1,0,0],[0,2,1],[0,0,2]] if possible. If not diagonalizable, explain why."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch04-s04",
+          "title": "Symmetric Matrices and the Spectral Theorem",
+          "brief": "State the Spectral Theorem: every real symmetric matrix is orthogonally diagonalizable (A = QΛQ^T with Q orthogonal, Λ real). This means eigenvalues are always real and eigenvectors can be chosen orthonormal. Prove the eigenvalues are real via the Rayleigh quotient. Show that eigenvectors for distinct eigenvalues are automatically orthogonal. Explain why this is so powerful: symmetric matrices (covariance matrices, Hessians, graph Laplacians) are everywhere and always nice. Required active recall: orthogonally diagonalize a symmetric 3×3 matrix.",
+          "difficulty": 3,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["spectral theorem", "orthogonal diagonalization", "real eigenvalues of symmetric matrices", "Rayleigh quotient", "orthonormal eigenbasis"],
+          "requiredActiveRecallTriggers": ["Orthogonally diagonalize A = [[3,1,0],[1,3,0],[0,0,2]]. Verify Q^T Q = I."],
+          "isGenerative": false
+        }
+      ]
+    },
+    {
+      "id": "ch05",
+      "title": "Applications: Dynamical Systems and Markov Chains",
+      "summary": "This chapter applies eigenvalues and diagonalization to discrete dynamical systems and Markov chains. It shows how the long-term behavior of a system is governed by its dominant eigenvalue and eigenvector, connecting abstract spectral theory to concrete, real-world dynamics.",
+      "difficulty": 4,
+      "estimatedMinutes": 145,
+      "learningObjectives": [
+        "Model a discrete linear dynamical system as x_{k+1} = A x_k and analyze long-term behavior",
+        "Solve linear recurrence relations using eigenvalues",
+        "Analyze Markov chains: compute steady-state distributions and classify absorbing states",
+        "Apply the Perron-Frobenius theorem to positive matrices"
+      ],
+      "prerequisiteChapters": ["ch04"],
+      "teachingApproach": "Partial worked examples: each subchapter provides the setup and first steps, then the learner completes the analysis. Final checkpoint is a full independent application.",
+      "interleavingNotes": "Dynamical systems and Markov chains are interleaved across two subchapters each, so the recurrence/iteration perspective is reinforced across both domains.",
+      "misconceptionsToAddress": [
+        "Assuming every dynamical system converges to a steady state (some oscillate, some diverge)",
+        "Thinking the steady state of a Markov chain is the initial state vector rather than an eigenvector"
+      ],
+      "unlocksNext": "The idea that a handful of dominant eigenvectors capture the essential behavior of a system is the motivation for dimensionality reduction via PCA in Chapter 6.",
+      "subchapters": [
+        {
+          "id": "ch05-s01",
+          "title": "Linear Discrete Dynamical Systems",
+          "brief": "Define a discrete dynamical system: x_{k+1} = A x_k with initial condition x_0. Write the closed-form solution x_k = A^k x_0. Use diagonalization (when possible) to compute A^k efficiently: x_k = PΛ^k P⁻¹ x_0 = c₁λ₁^k v₁ + ... + cₙλₙ^k vₙ. Analyze long-term behavior: if |λ| > 1, magnitude grows; |λ| < 1, decays to zero; |λ| = 1, persists. Example: Fibonacci as a dynamical system (2×2 companion matrix). Required active recall: given a 2×2 dynamical system, compute x₁₀ and describe the long-term behavior.",
+          "difficulty": 4,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["discrete dynamical system", "closed-form solution", "dominant eigenvalue", "long-term behavior", "Fibonacci matrix"],
+          "requiredActiveRecallTriggers": ["For x_{k+1} = [[0.8,0.3],[0.2,0.7]] x_k with x_0 = [100, 0]^T, find x₁₀ and predict lim_{k→∞} x_k."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch05-s02",
+          "title": "Markov Chains and Stochastic Matrices",
+          "brief": "Define a stochastic matrix (columns sum to 1) and a Markov chain. Show that λ = 1 is always an eigenvalue of a stochastic matrix because [1,...,1] is a left eigenvector. Interpret the steady-state distribution as the eigenvector for λ = 1 (normalized to sum to 1). Solve for steady states by solving (A − I)π = 0 with ∑πᵢ = 1. Classify regular (ergodic), absorbing, and periodic chains. Worked partial example: weather model, then the learner solves a brand-loyalty model. Required active recall: find the steady state of a 3-state Markov chain.",
+          "difficulty": 4,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["stochastic matrix", "Markov chain", "steady state", "regular chain", "absorbing state", "Perron-Frobenius"],
+          "requiredActiveRecallTriggers": ["A 3-state Markov chain has transition matrix [[0.5,0.3,0.2],[0.2,0.5,0.1],[0.3,0.2,0.7]]. Find the steady-state distribution."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch05-s03",
+          "title": "Solving Linear Recurrence Relations",
+          "brief": "Connect dynamical systems to recurrence relations: y_{k+n} = c₁y_{k+n-1} + ... + cₙy_k. Convert to companion matrix form. The characteristic polynomial of the recurrence is the same as the characteristic polynomial of the companion matrix. Solve: find eigenvalues, then y_k = α₁λ₁^k + ... + αₙλₙ^k, where αᵢ are determined by initial conditions. Handle repeated roots. Example: Fibonacci closed form (Binet's formula). Required active recall: solve a 3rd-order recurrence given initial conditions.",
+          "difficulty": 4,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["recurrence relation", "companion matrix", "characteristic equation", "Binet's formula", "repeated root case"],
+          "requiredActiveRecallTriggers": ["Solve y_{k+3} = 6y_{k+2} − 11y_{k+1} + 6y_k with y_0=0, y_1=1, y_2=1. Give a closed-form expression."],
+          "isGenerative": false
+        }
+      ]
+    },
+    {
+      "id": "ch06",
+      "title": "Singular Value Decomposition and Principal Component Analysis",
+      "summary": "This culminating chapter introduces the SVD as the ultimate matrix factorization that works for every matrix (not just square, not just diagonalizable). It then applies SVD to PCA, showing how to extract the most informative low-dimensional representation of a dataset, bridging linear algebra to data science.",
+      "difficulty": 5,
+      "estimatedMinutes": 155,
+      "learningObjectives": [
+        "Compute the singular value decomposition A = UΣV^T",
+        "Interpret singular values and singular vectors geometrically as the semi-axes of the image of the unit sphere",
+        "Use the SVD to compute low-rank approximations (Eckart-Young theorem)",
+        "Apply PCA to reduce dimensionality: center data, compute covariance matrix, extract principal components via SVD"
+      ],
+      "prerequisiteChapters": ["ch04"],
+      "teachingApproach": "Subchapters build from SVD definition through computation to application. Early subchapters have guided steps; the final PCA subchapter is an independent end-to-end analysis of a given dataset.",
+      "interleavingNotes": "The SVD computation and geometric interpretation are interleaved, then PCA is treated as a direct application.",
+      "misconceptionsToAddress": [
+        "Confusing singular values with eigenvalues — they are the square roots of eigenvalues of A^T A, not eigenvalues of A",
+        "Thinking SVD is just for square matrices — it works for any m×n matrix"
+      ],
+      "unlocksNext": "The learning map concludes here. The learner can now independently study advanced topics such as numerical linear algebra, functional analysis, or applied ML.",
+      "subchapters": [
+        {
+          "id": "ch06-s01",
+          "title": "The Singular Value Decomposition",
+          "brief": "State the SVD theorem: every m×n matrix A can be written as A = UΣV^T where U (m×m) and V (n×n) are orthogonal, and Σ (m×n) is diagonal with nonnegative entries σ₁ ≥ σ₂ ≥ ... ≥ σ_r > 0. Show that A^T A = VΣ^TΣV^T, so the columns of V are eigenvectors of A^T A with eigenvalues σᵢ². Similarly, AA^T = UΣΣ^T U^T. Walk through a full small-example computation (2×2 matrix) step by step. Required active recall: compute the SVD of a given 2×2 matrix.",
+          "difficulty": 4,
+          "estimatedMinutes": 40,
+          "keyConcepts": ["singular value decomposition", "singular values", "left singular vectors", "right singular vectors", "A^T A connection"],
+          "requiredActiveRecallTriggers": ["Compute the full SVD of A = [[3,0],[4,5]]. Verify A = UΣV^T."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch06-s02",
+          "title": "Geometric Interpretation of SVD",
+          "brief": "Interpret SVD geometrically: V^T rotates the input, Σ scales along axes, U rotates the output. The image of the unit sphere under A is an ellipsoid whose semi-axes are σᵢuᵢ. The condition number σ₁/σᵣ measures how 'close to singular' the matrix is. Visualize the action of a 2×2 matrix step by step: unit circle → rotated circle → ellipse → rotated ellipse. Discuss the four fundamental subspaces in terms of SVD. Required active recall: for a given 2×2 matrix, sketch its action on the unit circle using SVD.",
+          "difficulty": 5,
+          "estimatedMinutes": 30,
+          "keyConcepts": ["geometric SVD", "unit sphere → ellipsoid", "semi-axes", "condition number", "four fundamental subspaces via SVD"],
+          "requiredActiveRecallTriggers": ["For A = [[2,1],[0,3]], sketch the image of the unit circle. Label the semi-axes with singular values and directions."],
+          "isGenerative": true
+        },
+        {
+          "id": "ch06-s03",
+          "title": "Low-Rank Approximation and the Eckart-Young Theorem",
+          "brief": "State the Eckart-Young theorem: the best rank-k approximation to A (in Frobenius norm) is A_k = ∑ᵢ₌₁ᵏ σᵢ uᵢ vᵢ^T, formed by truncating the SVD. The error is σ_{k+1}. Show with a concrete matrix: compute the rank-1 approximation and visualize how much information is retained. This is the mathematical foundation of compression, denoising, and PCA. Required active recall: given the SVD of a matrix, compute its best rank-1 and rank-2 approximations and compare errors.",
+          "difficulty": 5,
+          "estimatedMinutes": 35,
+          "keyConcepts": ["Eckart-Young theorem", "low-rank approximation", "truncated SVD", "Frobenius norm", "compression"],
+          "requiredActiveRecallTriggers": ["Given the (compact) SVD of a 4×3 matrix with σ₁=10, σ₂=4, σ₃=0.5, compute the rank-2 approximation and the relative error of the rank-1 approximation."],
+          "isGenerative": false
+        },
+        {
+          "id": "ch06-s04",
+          "title": "Principal Component Analysis (PCA)",
+          "brief": "Motivate PCA: given high-dimensional data, find the direction of maximum variance (first principal component), then the next orthogonal direction, etc. Center the data matrix X. Compute the covariance matrix (1/(n−1)) X^T X. The principal components are the eigenvectors of the covariance matrix (equivalently, the right singular vectors of X). The fraction of variance explained by the first k PCs is (∑ᵢ₌₁ᵏ σᵢ²)/(∑ⱼ σⱼ²). Work through a small 2D dataset: center, compute SVD, project onto first PC, visualize. Required active recall: given a 4-point 2D dataset, compute PCA and project onto PC1.",
+          "difficulty": 5,
+          "estimatedMinutes": 50,
+          "keyConcepts": ["principal component analysis", "variance maximization", "covariance matrix", "scree plot", "dimensionality reduction"],
+          "requiredActiveRecallTriggers": ["Given points (1,2), (2,3), (4,7), (3,5), compute the first principal direction and project the data onto it. What fraction of variance is retained?"],
+          "isGenerative": true
+        }
+      ]
+    }
+  ]
+}
