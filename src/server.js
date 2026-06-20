@@ -13,7 +13,10 @@ const path = require('path');
 const { run } = require('./orchestrator');
 const { reviewSubmission } = require('./agents/reviewer');
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const DEFAULT_PORT = 3000;
+const PORT = parseInt(process.env.PORT || String(DEFAULT_PORT), 10);
+const HOST = process.env.HOST || '127.0.0.1';
+const PORT_RETRY_LIMIT = parseInt(process.env.PORT_RETRY_LIMIT || '20', 10);
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 const outputDir = path.join(process.cwd(), 'output');
 const homePath = path.join(__dirname, 'assets', 'home.html');
@@ -225,10 +228,46 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (require.main === module) {
-  server.listen(PORT, () => {
-    console.log(`Crux server running at http://localhost:${PORT}`);
+function listenOnAvailablePort(serverInstance, preferredPort = PORT, retryLimit = PORT_RETRY_LIMIT) {
+  return new Promise((resolve, reject) => {
+    let port = preferredPort;
+
+    function tryListen(remainingRetries) {
+      const onError = (err) => {
+        serverInstance.off('listening', onListening);
+
+        if (err.code === 'EADDRINUSE' && preferredPort !== 0 && remainingRetries > 0) {
+          port += 1;
+          tryListen(remainingRetries - 1);
+          return;
+        }
+
+        reject(err);
+      };
+
+      const onListening = () => {
+        serverInstance.off('error', onError);
+        resolve(serverInstance.address());
+      };
+
+      serverInstance.once('error', onError);
+      serverInstance.once('listening', onListening);
+      serverInstance.listen(port, HOST);
+    }
+
+    tryListen(retryLimit);
   });
 }
 
-module.exports = { server };
+if (require.main === module) {
+  listenOnAvailablePort(server).then((address) => {
+    const actualPort = typeof address === 'object' && address ? address.port : PORT;
+    const host = HOST === '0.0.0.0' ? 'localhost' : HOST;
+    console.log(`Crux server running at http://${host}:${actualPort}`);
+  }).catch((err) => {
+    console.error(`Failed to start Crux server: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { server, listenOnAvailablePort };

@@ -4,8 +4,9 @@
   "description": "AI-powered learning map generator — swarm of agents produce interactive HTML learning experiences",
   "main": "src/orchestrator.js",
   "scripts": {
-    "start": "node src/orchestrator.js",
+    "start": "node src/server.js",
     "dev": "node src/server.js",
+    "generate": "node src/orchestrator.js",
     "validate-plan": "node scripts/validate-plan.js"
   },
   "dependencies": {
