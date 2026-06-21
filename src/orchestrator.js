@@ -5,7 +5,7 @@
  *   1. Load .env → process.env.OPENROUTER_API_KEY
  *   2. Slugify topic → output/<slug>
  *   3. Planner call → validated Plan JSON
- *   4. Spawn parallel writers (CRUX_CONCURRENCY, default 25) → one per chapter
+ *   4. Spawn parallel writers + challenge generators (CRUX_CONCURRENCY, default 25)
  *   5. Assemble HTML → write output/<slug>.html
  *   6. Print run summary
  *
@@ -100,7 +100,7 @@ async function run(topic, learnerContext, options = {}) {
     throw new Error(`Planner failed: ${err.message}`);
   }
 
-  // ====== Stage 2: Parallel Writers ======
+  // ====== Stage 2: Parallel Writers + Challenge Generation ======
   logger.info(`Spawning ${planObj.chapters.length} writer agents (concurrency: ${DEFAULT_CONCURRENCY})...`);
 
   const limit = createSemaphore(DEFAULT_CONCURRENCY);
@@ -127,7 +127,18 @@ async function run(topic, learnerContext, options = {}) {
     });
   });
 
-  const settled = await Promise.allSettled(writeTasks);
+  const writersPromise = Promise.allSettled(writeTasks);
+
+  let challengesPromise = Promise.resolve([]);
+  if (includeChallenges && planObj.challenges && planObj.challenges.length > 0) {
+    logger.info(`Generating ${planObj.challenges.length} challenge set(s) with MiniMax-M3 in parallel...`);
+    const challengeTasks = planObj.challenges.map(challengeBrief => {
+      return limit(async () => generateChallenge(planObj, challengeBrief));
+    });
+    challengesPromise = Promise.allSettled(challengeTasks);
+  }
+
+  const [settled, challengeSettled] = await Promise.all([writersPromise, challengesPromise]);
 
   // Attach chapter info to rejected results for the assembler
   const results = settled.map((result, index) => {
@@ -155,14 +166,8 @@ async function run(topic, learnerContext, options = {}) {
     }
   }
 
-  // ====== Stage 2: Challenge Generation ======
   let challenges = [];
   if (includeChallenges && planObj.challenges && planObj.challenges.length > 0) {
-    logger.info(`Generating ${planObj.challenges.length} challenge set(s) with MiniMax-M3...`);
-    const challengeTasks = planObj.challenges.map(challengeBrief => {
-      return limit(async () => generateChallenge(planObj, challengeBrief));
-    });
-    const challengeSettled = await Promise.allSettled(challengeTasks);
     challenges = challengeSettled.map((result, index) => {
       const brief = planObj.challenges[index];
       if (result.status === 'fulfilled') {
